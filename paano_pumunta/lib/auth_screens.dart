@@ -143,9 +143,7 @@ class SharePopupScreen extends StatelessWidget {
               const SizedBox(height: 20),
               const Expanded(
                 child: Center(
-                  child: CircleMapCard(
-                    badge: Icon(Icons.location_on, size: 110, color: C.pink),
-                  ),
+                  child: CircleMapCard(imgPath: 'assets/share_route_map.png',),
                 ),
               ),
               const SizedBox(height: 20),

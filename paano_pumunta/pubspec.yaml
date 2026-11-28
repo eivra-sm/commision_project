@@ -35,6 +35,7 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   google_fonts: ^9.0.0
+  google_maps_flutter: ^2.19.0
 
 dev_dependencies:
   flutter_test:
@@ -62,6 +63,14 @@ flutter:
   assets:
     - assets/log_in.png
     - assets/share_route_map.png
+    - assets/paano_pumunta_logo.png
+    - assets/train.png
+    - assets/jeep.png
+    - assets/bus.png
+    - assets/uv_express.png
+    - assets/tricycle.png
+    - assets/walk.png
+    - assets/route_shared.png
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

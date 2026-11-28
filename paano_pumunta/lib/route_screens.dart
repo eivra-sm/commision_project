@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'common.dart';
 
 /// Two-field "Coming from? / Going to?" box.
@@ -9,13 +10,13 @@ class RouteBox extends StatelessWidget {
 
   Widget _field(TextEditingController c, String hint, bool bold) => TextField(
         controller: c,
-        style: TextStyle(
+        style: GoogleFonts.poppins(
             color: Colors.white,
             fontSize: bold ? 15 : 13,
             fontWeight: bold ? FontWeight.w700 : FontWeight.w400),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: TextStyle(
+          hintStyle: GoogleFonts.poppins(
               color: bold ? Colors.white : Colors.white54,
               fontSize: bold ? 15 : 13,
               fontWeight: bold ? FontWeight.w700 : FontWeight.w400),
@@ -102,14 +103,14 @@ class _HomeScreenState extends State<HomeScreen> {
             onTap: _search,
           ),
           const SizedBox(height: 12),
-          const DarkCard(
+          DarkCard(
             radius: 24,
             padding: EdgeInsets.symmetric(vertical: 28),
             child: Column(
               children: [
                 Icon(Icons.history, color: Colors.grey, size: 38),
                 SizedBox(height: 6),
-                Text('Recent Trips', style: TextStyle(color: Colors.grey)),
+                Text('Recent Trips', style: GoogleFonts.poppins(color: Colors.grey)),
               ],
             ),
           ),
@@ -157,10 +158,10 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
             height: 46,
             onTap: () => setState(() {}),
           ),
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 14, bottom: 6, left: 4),
             child: Text('Route Results',
-                style: TextStyle(color: Colors.white54, fontSize: 12)),
+                style: GoogleFonts.poppins(color: Colors.white54, fontSize: 12)),
           ),
           DarkCard(
             radius: 22,
@@ -218,7 +219,7 @@ class _RouteDetailsScreenState extends State<RouteDetailsScreen> {
         padding: const EdgeInsets.only(right: 8),
         child: Column(
           children: [
-            Text(n, style: const TextStyle(color: Colors.white, fontSize: 10)),
+            Text(n, style:  GoogleFonts.poppins(color: Colors.white, fontSize: 10)),
             ModeTile(mode: m, size: 44, bg: C.lime, showLabel: false),
           ],
         ),
@@ -236,9 +237,9 @@ class _RouteDetailsScreenState extends State<RouteDetailsScreen> {
               children: [
                 Text(label,
                     style:
-                        const TextStyle(color: Colors.white70, fontSize: 10)),
+                        GoogleFonts.poppins(color: Colors.white70, fontSize: 10)),
                 Text(value,
-                    style: const TextStyle(
+                    style: GoogleFonts.poppins(
                         color: C.lime,
                         fontWeight: FontWeight.w800,
                         fontSize: 15)),
@@ -282,8 +283,8 @@ class _RouteDetailsScreenState extends State<RouteDetailsScreen> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Transportation Modes',
-                        style: TextStyle(color: Colors.white70, fontSize: 10)),
+                    Text('Transportation Modes',
+                        style: GoogleFonts.poppins(color: Colors.white70, fontSize: 10)),
                     const SizedBox(height: 4),
                     Row(children: [
                       _numbered('1', kModes[5]),
@@ -375,7 +376,7 @@ class StepGuideScreen extends StatelessWidget {
                 radius: 22,
                 backgroundColor: C.lime,
                 child: Text('$n',
-                    style: const TextStyle(
+                    style: GoogleFonts.poppins(
                         color: Colors.black,
                         fontWeight: FontWeight.w800,
                         fontSize: 20)),
@@ -386,11 +387,11 @@ class StepGuideScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(text,
-                        style: const TextStyle(
+                        style: GoogleFonts.poppins(
                             color: Colors.white, fontSize: 12)),
                     if (highlight != null)
                       Text(highlight,
-                          style: const TextStyle(
+                          style: GoogleFonts.poppins(
                               color: C.lime,
                               fontSize: 11,
                               fontWeight: FontWeight.w700)),
@@ -426,10 +427,10 @@ class StepGuideScreen extends StatelessWidget {
           _step(2, 'Ride a bus with signboards:',
               'SM Fairview, Palmera Tungko'),
           _step(3, 'Drop off at SM Fairview.'),
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 6, bottom: 8, left: 4),
             child: Text('Photos',
-                style: TextStyle(color: Colors.white, fontSize: 12)),
+                style: GoogleFonts.poppins(color: Colors.white, fontSize: 12)),
           ),
           SizedBox(
             height: 70,
@@ -490,8 +491,8 @@ class LiveMapScreen extends StatelessWidget {
                       color: const Color(0xFF3B2FE0),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const Text('Road 170',
-                        style: TextStyle(
+                    child: Text('Road 170',
+                        style: GoogleFonts.poppins(
                             color: Colors.white, fontWeight: FontWeight.w700)),
                   ),
                 ),
@@ -515,16 +516,16 @@ class LiveMapScreen extends StatelessWidget {
                     child: Icon(Icons.arrow_back, color: Colors.black),
                   ),
                 ),
-                const Expanded(
+                Expanded(
                   child: Column(
                     children: [
                       Text('1h 30m',
-                          style: TextStyle(
+                          style: GoogleFonts.poppins(
                               color: C.lime,
                               fontSize: 26,
                               fontWeight: FontWeight.w800)),
                       Text('22 km  •  10:00 am',
-                          style: TextStyle(color: Colors.white70, fontSize: 11)),
+                          style: GoogleFonts.poppins(color: Colors.white70, fontSize: 11)),
                     ],
                   ),
                 ),

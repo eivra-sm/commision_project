@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'common.dart';
 import 'route_screens.dart';
 
@@ -35,20 +36,20 @@ class PostCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(post.user,
-                      style: const TextStyle(
+                      style: GoogleFonts.poppins(
                           color: Colors.white,
                           fontWeight: FontWeight.w700,
                           fontSize: 12)),
                   Text(post.time,
                       style:
-                          const TextStyle(color: Colors.white54, fontSize: 9)),
+                          GoogleFonts.poppins(color: Colors.white54, fontSize: 9)),
                 ],
               ),
             ],
           ),
           const SizedBox(height: 14),
           Text(post.text,
-              style: const TextStyle(color: Colors.white, fontSize: 12.5)),
+              style: GoogleFonts.poppins(color: Colors.white, fontSize: 12.5)),
           const SizedBox(height: 14),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
@@ -60,7 +61,7 @@ class PostCard extends StatelessWidget {
                       size: 18, color: post.liked ? C.lime : C.cyan),
                   const SizedBox(width: 4),
                   Text('${post.likes}',
-                      style: const TextStyle(color: C.cyan, fontSize: 10)),
+                      style: GoogleFonts.poppins(color: C.cyan, fontSize: 10)),
                 ]),
               ),
               const SizedBox(width: 16),
@@ -70,7 +71,7 @@ class PostCard extends StatelessWidget {
                   const Icon(Icons.chat_bubble, size: 18, color: C.lime),
                   const SizedBox(width: 4),
                   Text('${post.comments}',
-                      style: const TextStyle(color: C.lime, fontSize: 10)),
+                      style: GoogleFonts.poppins(color: C.lime, fontSize: 10)),
                 ]),
               ),
             ],
@@ -283,14 +284,14 @@ class _CommentsScreenState extends State<CommentsScreen> {
                 child: Text.rich(TextSpan(children: [
                   TextSpan(
                       text: c.user,
-                      style: const TextStyle(
+                      style: GoogleFonts.poppins(
                           color: Colors.white,
                           fontWeight: FontWeight.w700,
                           fontSize: 11)),
                   if (c.hasRoute)
-                    const TextSpan(
+                    TextSpan(
                         text: '  shared a route!',
-                        style: TextStyle(
+                        style: GoogleFonts.poppins(
                             color: C.lime,
                             fontWeight: FontWeight.w700,
                             fontSize: 10)),
@@ -306,20 +307,20 @@ class _CommentsScreenState extends State<CommentsScreen> {
                       size: 14, color: c.liked ? C.lime : C.cyan),
                   const SizedBox(width: 3),
                   Text('${c.likes}',
-                      style: const TextStyle(color: C.cyan, fontSize: 10)),
+                      style: GoogleFonts.poppins(color: C.cyan, fontSize: 10)),
                 ]),
               ),
               const SizedBox(width: 12),
               InkWell(
                 onTap: () => setState(() => _input.text = '@${c.user} '),
-                child: const Text('Reply',
-                    style: TextStyle(color: Colors.white70, fontSize: 10)),
+                child: Text('Reply',
+                    style: GoogleFonts.poppins(color: Colors.white70, fontSize: 10)),
               ),
             ],
           ),
           const SizedBox(height: 6),
           Text(c.text,
-              style: const TextStyle(color: Colors.white, fontSize: 12)),
+              style: GoogleFonts.poppins(color: Colors.white, fontSize: 12)),
           if (c.hasRoute) ...[
             const SizedBox(height: 8),
             const SharedRouteCard(),
@@ -345,9 +346,9 @@ class SharedRouteCard extends StatelessWidget {
                 children: [
                   Text(label,
                       style:
-                          const TextStyle(color: Colors.white70, fontSize: 8)),
+                          GoogleFonts.poppins(color: Colors.white70, fontSize: 8)),
                   Text(value,
-                      style: const TextStyle(
+                      style: GoogleFonts.poppins(
                           color: C.lime,
                           fontWeight: FontWeight.w800,
                           fontSize: 11)),
@@ -376,11 +377,11 @@ class SharedRouteCard extends StatelessWidget {
               ),
               const Icon(Icons.thumb_up_alt, color: C.cyan, size: 12),
               const SizedBox(width: 3),
-              const Text('30 Approved!',
-                  style: TextStyle(color: C.cyan, fontSize: 8)),
+              Text('30 Approved!',
+                  style: GoogleFonts.poppins(color: C.cyan, fontSize: 8)),
               const SizedBox(width: 8),
               const Icon(Icons.arrow_forward, color: C.pink, size: 14),
-              const Text('3', style: TextStyle(color: C.pink, fontSize: 8)),
+              Text('3', style: GoogleFonts.poppins(color: C.pink, fontSize: 8)),
             ],
           ),
           const SizedBox(height: 10),

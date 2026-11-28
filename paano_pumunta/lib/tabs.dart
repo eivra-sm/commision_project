@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'common.dart';
 import 'route_screens.dart';
 import 'share_route.dart';
@@ -23,17 +24,17 @@ Widget _routeCard({
       children: [
         const RouteHeading(color: Colors.white, size: 16),
         const SizedBox(height: 6),
-        const Row(
+        Row(
           children: [
             Icon(Icons.thumb_up_alt, color: C.cyan, size: 16),
             SizedBox(width: 6),
             Text.rich(TextSpan(
-                style: TextStyle(color: Colors.white, fontSize: 11),
+                style: GoogleFonts.poppins(color: Colors.white, fontSize: 11),
                 children: [
                   TextSpan(text: 'Approved by '),
                   TextSpan(
                       text: '50 commuters',
-                      style: TextStyle(
+                      style: GoogleFonts.poppins(
                           color: C.cyan, fontWeight: FontWeight.w700)),
                 ])),
           ],
@@ -59,7 +60,7 @@ Widget _title(String t) => Padding(
       padding: const EdgeInsets.only(top: 18, bottom: 12),
       child: Center(
         child: Text(t,
-            style: const TextStyle(
+            style: GoogleFonts.poppins(
                 color: C.lime, fontSize: 20, fontWeight: FontWeight.w800)),
       ),
     );
@@ -137,7 +138,7 @@ class AccountScreen extends StatelessWidget {
   Widget _header(String t) => Padding(
         padding: const EdgeInsets.only(top: 16, bottom: 6),
         child: Text(t,
-            style: const TextStyle(
+            style: GoogleFonts.poppins(
                 color: C.cyan, fontWeight: FontWeight.w800, fontSize: 14)),
       );
 
@@ -160,7 +161,7 @@ class AccountScreen extends StatelessWidget {
                       backgroundColor: iconBg,
                       child: Icon(icon, color: Colors.white, size: 16)),
               const SizedBox(width: 12),
-              Text(label, style: TextStyle(color: color, fontSize: 12)),
+              Text(label, style: GoogleFonts.poppins(color: color, fontSize: 12)),
             ],
           ),
         ),
@@ -190,17 +191,17 @@ class AccountScreen extends StatelessWidget {
                           size: 56, color: Color(0xFF222222)),
                     ),
                     const SizedBox(width: 14),
-                    const Column(
+                    Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Commuter1001',
-                            style: TextStyle(
+                            style: GoogleFonts.poppins(
                                 color: Colors.white,
                                 fontSize: 20,
                                 fontWeight: FontWeight.w800)),
                         Text('Member since 2026',
                             style:
-                                TextStyle(color: Colors.white70, fontSize: 11)),
+                                GoogleFonts.poppins(color: Colors.white70, fontSize: 11)),
                       ],
                     ),
                   ],
@@ -228,8 +229,8 @@ class AccountScreen extends StatelessWidget {
                       (r) => false,
                     ),
                     icon: const Icon(Icons.logout, color: C.pink),
-                    label: const Text('Log Out',
-                        style: TextStyle(
+                    label: Text('Log Out',
+                        style: GoogleFonts.poppins(
                             color: C.pink, fontWeight: FontWeight.w800)),
                   ),
                 ),

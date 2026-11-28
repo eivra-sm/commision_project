@@ -24,17 +24,17 @@ void comingSoon(BuildContext context,
 // ---------------------------------------------------------------- modes
 class Mode {
   final String label;
-  final IconData icon;
-  const Mode(this.label, this.icon);
+  final String imgPath;
+  const Mode(this.label, this.imgPath);
 }
 
 const kModes = [
-  Mode('Train', Icons.train),
-  Mode('Jeepney', Icons.directions_bus_filled),
-  Mode('Bus', Icons.directions_bus),
-  Mode('U/V Express', Icons.airport_shuttle),
-  Mode('Tricycle', Icons.electric_rickshaw),
-  Mode('Walk', Icons.directions_walk),
+  Mode('Train', 'assets/train.png'),
+  Mode('Jeepney', 'assets/jeep.png'),
+  Mode('Bus', 'assets/bus.png'),
+  Mode('UV Express', 'assets/uv_express.png'),
+  Mode('Tricycle', 'assets/tricycle.png'),
+  Mode('Walk', 'assets/walk.png'),
 ];
 
 class ModeTile extends StatelessWidget {
@@ -71,10 +71,10 @@ class ModeTile extends StatelessWidget {
               borderRadius: BorderRadius.circular(size * 0.22),
               border: selected ? Border.all(color: C.lime, width: 3) : null,
             ),
-            child: Icon(
-              mode.icon,
-              size: size * 0.5,
-              color: selected ? C.pink : Colors.black87,
+            child: Image.asset(
+              mode.imgPath,
+              height: size * 0.5,
+              //color: selected ? C.pink : Colors.black87,
             ),
           ),
           if (showLabel) ...[
@@ -91,30 +91,15 @@ class ModeTile extends StatelessWidget {
 // ---------------------------------------------------------------- logo
 class LogoMark extends StatelessWidget {
   final double size;
-  const LogoMark({super.key, this.size = 40});
 
-  Widget _ring(double d, Color c, double w) => Container(
-        width: d,
-        height: d,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: c, width: w),
-        ),
-      );
+  const LogoMark({super.key, this.size = 10});
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
+    return Image.asset(
+      'assets/paano_pumunta_logo.png',
       height: size,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          _ring(size, C.lime, size * 0.12),
-          _ring(size * 0.7, C.cyan, size * 0.1),
-          _ring(size * 0.4, C.pink, size * 0.1),
-        ],
-      ),
+      fit: BoxFit.contain,
     );
   }
 }
@@ -472,8 +457,9 @@ class _MapPainter extends CustomPainter {
 
 /// Big round "map" card used on the popup and success screens.
 class CircleMapCard extends StatelessWidget {
-  final Widget badge;
-  const CircleMapCard({super.key, required this.badge});
+  final String imgPath;
+
+  const CircleMapCard({super.key, required this.imgPath});
 
   @override
   Widget build(BuildContext context) {
@@ -485,19 +471,12 @@ class CircleMapCard extends StatelessWidget {
       ),
       child: AspectRatio(
         aspectRatio: 1,
-        child: Stack(
-          children: [
-            const Positioned.fill(
-              child: ClipOval(
-                child: MapPlaceholder(
-                  bg: Color(0xFF00C8FF),
-                  line: Color(0xFF55D9FF),
-                  water: null,
-                ),
-              ),
-            ),
-            Align(alignment: const Alignment(0.45, -0.75), child: badge),
-          ],
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Image.asset(
+            imgPath,
+            height: 30,
+          ),
         ),
       ),
     );

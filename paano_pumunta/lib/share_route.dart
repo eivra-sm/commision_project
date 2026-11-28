@@ -13,7 +13,7 @@ class ShareRouteScreen extends StatefulWidget {
 }
 
 class _ShareRouteScreenState extends State<ShareRouteScreen> {
-  int _mode = 1; // Jeepney is pre-selected in the slide
+  int _mode = 0; 
   int _line = -1;
   final List<TextEditingController> _mid = [];
   int _images = 0;
@@ -380,29 +380,9 @@ class ShareSuccessScreen extends StatelessWidget {
 
               const SizedBox(height: 20),
 
-              Expanded(
-                child: Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: C.grey,
-                    borderRadius: BorderRadius.circular(28),
-                  ),
-                  child: Column(
-                    children: [
-                      // Image above the gray box.
-                      Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Image.asset(
-                          'assets/route_success.png',
-                          height: 150,
-                          fit: BoxFit.contain,
-                        ),
-                      ),
-
-                      // Plain gray area, without map lines or circles.
-                      const Expanded(child: SizedBox.expand()),
-                    ],
-                  ),
+              const Expanded(
+                child: Center(
+                  child: CircleMapCard(imgPath: 'assets/route_shared.png',),
                 ),
               ),
 
