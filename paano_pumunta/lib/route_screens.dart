@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:latlong2/latlong.dart';
+
 import 'common.dart';
+import 'live_gps_map.dart';
+import 'map_widget.dart';
 
 /// Two-field "Coming from? / Going to?" box.
 class RouteBox extends StatelessWidget {
@@ -9,22 +13,24 @@ class RouteBox extends StatelessWidget {
   const RouteBox({super.key, required this.from, required this.to});
 
   Widget _field(TextEditingController c, String hint, bool bold) => TextField(
-        controller: c,
-        style: GoogleFonts.poppins(
-            color: Colors.white,
-            fontSize: bold ? 15 : 13,
-            fontWeight: bold ? FontWeight.w700 : FontWeight.w400),
-        decoration: InputDecoration(
-          hintText: hint,
-          hintStyle: GoogleFonts.poppins(
-              color: bold ? Colors.white : Colors.white54,
-              fontSize: bold ? 15 : 13,
-              fontWeight: bold ? FontWeight.w700 : FontWeight.w400),
-          isDense: true,
-          border: InputBorder.none,
-          contentPadding: EdgeInsets.zero,
-        ),
-      );
+    controller: c,
+    style: GoogleFonts.poppins(
+      color: Colors.white,
+      fontSize: bold ? 15 : 13,
+      fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
+    ),
+    decoration: InputDecoration(
+      hintText: hint,
+      hintStyle: GoogleFonts.poppins(
+        color: bold ? Colors.white : Colors.white54,
+        fontSize: bold ? 15 : 13,
+        fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
+      ),
+      isDense: true,
+      border: InputBorder.none,
+      contentPadding: EdgeInsets.zero,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -79,9 +85,10 @@ class _HomeScreenState extends State<HomeScreen> {
   void _search() {
     final f = _from.text.trim().isEmpty ? 'FEU Manila' : _from.text.trim();
     final t = _to.text.trim().isEmpty ? 'SM Fairview' : _to.text.trim();
-    // -> Search Results
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => SearchResultsScreen(from: f, to: t)),
+      MaterialPageRoute(
+        builder: (_) => SearchResultsScreen(from: f, to: t),
+      ),
     );
   }
 
@@ -105,12 +112,15 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 12),
           DarkCard(
             radius: 24,
-            padding: EdgeInsets.symmetric(vertical: 28),
+            padding: const EdgeInsets.symmetric(vertical: 28),
             child: Column(
               children: [
-                Icon(Icons.history, color: Colors.grey, size: 38),
-                SizedBox(height: 6),
-                Text('Recent Trips', style: GoogleFonts.poppins(color: Colors.grey)),
+                const Icon(Icons.history, color: Colors.grey, size: 38),
+                const SizedBox(height: 6),
+                Text(
+                  'Recent Trips',
+                  style: GoogleFonts.poppins(color: Colors.grey),
+                ),
               ],
             ),
           ),
@@ -159,9 +169,11 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
             onTap: () => setState(() {}),
           ),
           Padding(
-            padding: EdgeInsets.only(top: 14, bottom: 6, left: 4),
-            child: Text('Route Results',
-                style: GoogleFonts.poppins(color: Colors.white54, fontSize: 12)),
+            padding: const EdgeInsets.only(top: 14, bottom: 6, left: 4),
+            child: Text(
+              'Route Results',
+              style: GoogleFonts.poppins(color: Colors.white54, fontSize: 12),
+            ),
           ),
           DarkCard(
             radius: 22,
@@ -172,8 +184,10 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                 RouteHeading(from: _from.text, to: _to.text),
                 const SizedBox(height: 12),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: C.card2,
                     borderRadius: BorderRadius.circular(22),
@@ -188,10 +202,11 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                     color: C.cyan,
                     height: 28,
                     fontSize: 10,
-                    // -> Full Route Details (slide 5)
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(
-                          builder: (_) => const RouteDetailsScreen()),
+                        builder: (_) =>
+                            RouteDetailsScreen(from: _from.text, to: _to.text),
+                      ),
                     ),
                   ),
                 ),
@@ -206,7 +221,14 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
 
 /// Slide 5 - Full Route Details
 class RouteDetailsScreen extends StatefulWidget {
-  const RouteDetailsScreen({super.key});
+  final String from;
+  final String to;
+
+  const RouteDetailsScreen({
+    super.key,
+    this.from = 'FEU Manila',
+    this.to = 'SM Fairview',
+  });
 
   @override
   State<RouteDetailsScreen> createState() => _RouteDetailsScreenState();
@@ -216,44 +238,51 @@ class _RouteDetailsScreenState extends State<RouteDetailsScreen> {
   bool _saved = false;
 
   Widget _numbered(String n, Mode m) => Padding(
-        padding: const EdgeInsets.only(right: 8),
-        child: Column(
-          children: [
-            Text(n, style:  GoogleFonts.poppins(color: Colors.white, fontSize: 10)),
-            ModeTile(mode: m, size: 44, bg: C.lime, showLabel: false),
-          ],
-        ),
-      );
+    padding: const EdgeInsets.only(right: 8),
+    child: Column(
+      children: [
+        Text(n, style: GoogleFonts.poppins(color: Colors.white, fontSize: 10)),
+        ModeTile(mode: m, size: 44, bg: C.lime, showLabel: false),
+      ],
+    ),
+  );
 
   Widget _infoCard(IconData icon, String label, String value) => DarkCard(
-        radius: 22,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        child: Row(
+    radius: 22,
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+    child: Row(
+      children: [
+        Icon(icon, color: Colors.white, size: 28),
+        const SizedBox(width: 12),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: Colors.white, size: 28),
-            const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label,
-                    style:
-                        GoogleFonts.poppins(color: Colors.white70, fontSize: 10)),
-                Text(value,
-                    style: GoogleFonts.poppins(
-                        color: C.lime,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15)),
-              ],
+            Text(
+              label,
+              style: GoogleFonts.poppins(color: Colors.white70, fontSize: 10),
+            ),
+            Text(
+              value,
+              style: GoogleFonts.poppins(
+                color: C.lime,
+                fontWeight: FontWeight.w800,
+                fontSize: 15,
+              ),
             ),
           ],
         ),
-      );
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
+    final points = buildRoutePoints(widget.from, widget.to);
+
     return MapSheetPage(
       sheetFraction: 0.76,
       showRoute: true,
+      routePoints: points,
       sheet: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -261,8 +290,13 @@ class _RouteDetailsScreenState extends State<RouteDetailsScreen> {
             children: [
               const Icon(Icons.location_on, color: C.pink),
               const SizedBox(width: 6),
-              const Expanded(
-                child: RouteHeading(color: Colors.white, size: 16),
+              Expanded(
+                child: RouteHeading(
+                  from: widget.from,
+                  to: widget.to,
+                  color: Colors.white,
+                  size: 16,
+                ),
               ),
               IconButton(
                 onPressed: () => setState(() => _saved = !_saved),
@@ -283,13 +317,20 @@ class _RouteDetailsScreenState extends State<RouteDetailsScreen> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Transportation Modes',
-                        style: GoogleFonts.poppins(color: Colors.white70, fontSize: 10)),
+                    Text(
+                      'Transportation Modes',
+                      style: GoogleFonts.poppins(
+                        color: Colors.white70,
+                        fontSize: 10,
+                      ),
+                    ),
                     const SizedBox(height: 4),
-                    Row(children: [
-                      _numbered('1', kModes[5]),
-                      _numbered('2', kModes[2]),
-                    ]),
+                    Row(
+                      children: [
+                        _numbered('1', kModes[5]),
+                        _numbered('2', kModes[2]),
+                      ],
+                    ),
                   ],
                 ),
               ],
@@ -311,8 +352,11 @@ class _RouteDetailsScreenState extends State<RouteDetailsScreen> {
                   child: const CircleAvatar(
                     radius: 14,
                     backgroundColor: C.lime,
-                    child: Icon(Icons.arrow_forward,
-                        size: 16, color: Colors.black),
+                    child: Icon(
+                      Icons.arrow_forward,
+                      size: 16,
+                      color: Colors.black,
+                    ),
                   ),
                 ),
               ],
@@ -326,9 +370,9 @@ class _RouteDetailsScreenState extends State<RouteDetailsScreen> {
                   label: 'Step-by-step guide',
                   color: C.cyan,
                   fontSize: 11,
-                  // -> Step by step guide
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => const StepGuideScreen())),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const StepGuideScreen()),
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -338,9 +382,9 @@ class _RouteDetailsScreenState extends State<RouteDetailsScreen> {
                   color: C.pink,
                   textColor: Colors.white,
                   fontSize: 11,
-                  // -> Live Map
                   onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const LiveMapScreen())),
+                    MaterialPageRoute(builder: (_) => const LiveMapScreen()),
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -365,43 +409,50 @@ class StepGuideScreen extends StatelessWidget {
   const StepGuideScreen({super.key});
 
   Widget _step(int n, String text, [String? highlight]) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: DarkCard(
-          radius: 32,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-          color: const Color(0xFF353733),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 22,
-                backgroundColor: C.lime,
-                child: Text('$n',
-                    style: GoogleFonts.poppins(
-                        color: Colors.black,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 20)),
+    padding: const EdgeInsets.only(bottom: 10),
+    child: DarkCard(
+      radius: 32,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+      color: const Color(0xFF353733),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 22,
+            backgroundColor: C.lime,
+            child: Text(
+              '$n',
+              style: GoogleFonts.poppins(
+                color: Colors.black,
+                fontWeight: FontWeight.w800,
+                fontSize: 20,
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(text,
-                        style: GoogleFonts.poppins(
-                            color: Colors.white, fontSize: 12)),
-                    if (highlight != null)
-                      Text(highlight,
-                          style: GoogleFonts.poppins(
-                              color: C.lime,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700)),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
-      );
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  text,
+                  style: GoogleFonts.poppins(color: Colors.white, fontSize: 12),
+                ),
+                if (highlight != null)
+                  Text(
+                    highlight,
+                    style: GoogleFonts.poppins(
+                      color: C.lime,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -417,20 +468,24 @@ class StepGuideScreen extends StatelessWidget {
               padding: EdgeInsets.zero,
               alignment: Alignment.centerLeft,
               icon: const Icon(Icons.arrow_back, color: Colors.white),
-              // back arrow -> previous page
               onPressed: () => Navigator.of(context).pop(),
             ),
           ),
           const RouteHeading(size: 18),
           const SizedBox(height: 14),
           _step(1, 'From Nicanor Reyes St., walk\ngoing to España Ave.'),
-          _step(2, 'Ride a bus with signboards:',
-              'SM Fairview, Palmera Tungko'),
+          _step(
+            2,
+            'Ride a bus with signboards:',
+            'SM Fairview, Palmera Tungko',
+          ),
           _step(3, 'Drop off at SM Fairview.'),
           Padding(
-            padding: EdgeInsets.only(top: 6, bottom: 8, left: 4),
-            child: Text('Photos',
-                style: GoogleFonts.poppins(color: Colors.white, fontSize: 12)),
+            padding: const EdgeInsets.only(top: 6, bottom: 8, left: 4),
+            child: Text(
+              'Photos',
+              style: GoogleFonts.poppins(color: Colors.white, fontSize: 12),
+            ),
           ),
           SizedBox(
             height: 70,
@@ -462,8 +517,26 @@ class StepGuideScreen extends StatelessWidget {
 }
 
 /// Slide 5 - Live Map
-class LiveMapScreen extends StatelessWidget {
-  const LiveMapScreen({super.key});
+class LiveMapScreen extends StatefulWidget {
+  final List<LatLng> routePoints;
+  final LatLng destination;
+
+  const LiveMapScreen({
+    super.key,
+    this.routePoints = const [
+      kFeuManila,
+      LatLng(14.5794, 121.0359),
+      kMarketMarket,
+    ],
+    this.destination = kMarketMarket,
+  });
+
+  @override
+  State<LiveMapScreen> createState() => _LiveMapScreenState();
+}
+
+class _LiveMapScreenState extends State<LiveMapScreen> {
+  final _liveMapController = LiveMapController();
 
   @override
   Widget build(BuildContext context) {
@@ -474,26 +547,32 @@ class LiveMapScreen extends StatelessWidget {
           Expanded(
             child: Stack(
               children: [
-                const Positioned.fill(
-                  child: MapPlaceholder(
-                    showRoute: true,
-                    bg: Color(0xFFE3E7EA),
-                    line: Colors.white,
-                    water: null,
+                Positioned.fill(
+                  child: LiveGpsMap(
+                    controller: _liveMapController,
+                    routePoints: widget.routePoints,
+                    destinationPin: widget.destination,
+                    autoFollow: false,
                   ),
                 ),
                 Align(
                   alignment: const Alignment(-0.1, 0.35),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 6),
+                      horizontal: 14,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFF3B2FE0),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Text('Road 170',
-                        style: GoogleFonts.poppins(
-                            color: Colors.white, fontWeight: FontWeight.w700)),
+                    child: Text(
+                      'Road 170',
+                      style: GoogleFonts.poppins(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -508,7 +587,6 @@ class LiveMapScreen extends StatelessWidget {
             child: Row(
               children: [
                 GestureDetector(
-                  // back arrow -> Route Details
                   onTap: () => Navigator.of(context).pop(),
                   child: const CircleAvatar(
                     radius: 22,
@@ -519,20 +597,31 @@ class LiveMapScreen extends StatelessWidget {
                 Expanded(
                   child: Column(
                     children: [
-                      Text('1h 30m',
-                          style: GoogleFonts.poppins(
-                              color: C.lime,
-                              fontSize: 26,
-                              fontWeight: FontWeight.w800)),
-                      Text('22 km  •  10:00 am',
-                          style: GoogleFonts.poppins(color: Colors.white70, fontSize: 11)),
+                      Text(
+                        '1h 30m',
+                        style: GoogleFonts.poppins(
+                          color: C.lime,
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        '22 km  •  10:00 am',
+                        style: GoogleFonts.poppins(
+                          color: Colors.white70,
+                          fontSize: 11,
+                        ),
+                      ),
                     ],
                   ),
                 ),
-                const CircleAvatar(
-                  radius: 22,
-                  backgroundColor: C.cyan,
-                  child: Icon(Icons.explore_outlined, color: Colors.black),
+                GestureDetector(
+                  onTap: _liveMapController.recenter,
+                  child: const CircleAvatar(
+                    radius: 22,
+                    backgroundColor: C.cyan,
+                    child: Icon(Icons.explore_outlined, color: Colors.black),
+                  ),
                 ),
               ],
             ),

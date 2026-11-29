@@ -1,6 +1,8 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:latlong2/latlong.dart';
+
+import 'map_widget.dart';
 
 /// Colors taken from the slide palette.
 class C {
@@ -14,8 +16,10 @@ class C {
   static const grey = Color(0xFFBFC4C5);
 }
 
-void comingSoon(BuildContext context,
-    [String msg = 'This button has no redirection in the slides.']) {
+void comingSoon(
+  BuildContext context, [
+  String msg = 'This button has no redirection in the slides.',
+]) {
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(content: Text(msg), duration: const Duration(seconds: 2)),
   );
@@ -71,16 +75,14 @@ class ModeTile extends StatelessWidget {
               borderRadius: BorderRadius.circular(size * 0.22),
               border: selected ? Border.all(color: C.lime, width: 3) : null,
             ),
-            child: Image.asset(
-              mode.imgPath,
-              height: size * 0.5,
-              //color: selected ? C.pink : Colors.black87,
-            ),
+            child: Image.asset(mode.imgPath, height: size * 0.5),
           ),
           if (showLabel) ...[
             const SizedBox(height: 4),
-            Text(mode.label,
-                style: GoogleFonts.poppins(color: C.cyan, fontSize: 10)),
+            Text(
+              mode.label,
+              style: GoogleFonts.poppins(color: C.cyan, fontSize: 10),
+            ),
           ],
         ],
       ),
@@ -111,11 +113,7 @@ class LogoText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Image.asset(
-      'assets/log_in.png',
-      height: size,
-      fit: BoxFit.contain,
-    );
+    return Image.asset('assets/log_in.png', height: size, fit: BoxFit.contain);
   }
 }
 
@@ -178,8 +176,10 @@ class PillField extends StatelessWidget {
         isDense: true,
         prefixIcon: prefix,
         suffixIcon: suffix,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 20,
+          vertical: 14,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(30),
           borderSide: BorderSide.none,
@@ -226,12 +226,18 @@ class PillButton extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (icon != null) ...[Icon(icon, size: 18), const SizedBox(width: 6)],
+            if (icon != null) ...[
+              Icon(icon, size: 18),
+              const SizedBox(width: 6),
+            ],
             Flexible(
               child: Text(
                 label,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.poppins(fontWeight: FontWeight.w700, fontSize: fontSize),
+                style: GoogleFonts.poppins(
+                  fontWeight: FontWeight.w700,
+                  fontSize: fontSize,
+                ),
               ),
             ),
           ],
@@ -247,11 +253,16 @@ class SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 14, bottom: 6),
-        child: Text(text,
-            style: GoogleFonts.poppins(
-                color: C.lime, fontWeight: FontWeight.w800, fontSize: 14)),
-      );
+    padding: const EdgeInsets.only(top: 14, bottom: 6),
+    child: Text(
+      text,
+      style: GoogleFonts.poppins(
+        color: C.lime,
+        fontWeight: FontWeight.w800,
+        fontSize: 14,
+      ),
+    ),
+  );
 }
 
 // ---------------------------------------------------------------- cards
@@ -271,13 +282,13 @@ class DarkCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: padding,
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(radius),
-        ),
-        child: child,
-      );
+    padding: padding,
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(radius),
+    ),
+    child: child,
+  );
 }
 
 class Avatar extends StatelessWidget {
@@ -287,11 +298,11 @@ class Avatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-        child: Icon(Icons.person, color: Colors.black, size: size * 0.65),
-      );
+    width: size,
+    height: size,
+    decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+    child: Icon(Icons.person, color: Colors.black, size: size * 0.65),
+  );
 }
 
 class CommuterStats extends StatelessWidget {
@@ -300,8 +311,11 @@ class CommuterStats extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const base = TextStyle(color: Colors.white, fontSize: 11);
-    const hi =
-        TextStyle(color: C.lime, fontSize: 11, fontWeight: FontWeight.w700);
+    const hi = TextStyle(
+      color: C.lime,
+      fontSize: 11,
+      fontWeight: FontWeight.w700,
+    );
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: const [
@@ -310,14 +324,24 @@ class CommuterStats extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text.rich(TextSpan(style: base, children: [
-              TextSpan(text: 'Shared by '),
-              TextSpan(text: '5 commuters', style: hi),
-            ])),
-            Text.rich(TextSpan(style: base, children: [
-              TextSpan(text: 'Approved by '),
-              TextSpan(text: '50 commuters', style: hi),
-            ])),
+            Text.rich(
+              TextSpan(
+                style: base,
+                children: [
+                  TextSpan(text: 'Shared by '),
+                  TextSpan(text: '5 commuters', style: hi),
+                ],
+              ),
+            ),
+            Text.rich(
+              TextSpan(
+                style: base,
+                children: [
+                  TextSpan(text: 'Approved by '),
+                  TextSpan(text: '50 commuters', style: hi),
+                ],
+              ),
+            ),
           ],
         ),
       ],
@@ -331,128 +355,37 @@ class RouteHeading extends StatelessWidget {
   final String to;
   final Color color;
   final double size;
-  const RouteHeading(
-      {super.key,
-      this.from = 'FEU Manila',
-      this.to = 'SM Fairview',
-      this.color = C.cyan,
-      this.size = 17});
-
-  @override
-  Widget build(BuildContext context) {
-    final style =
-        GoogleFonts.poppins(color: color, fontWeight: FontWeight.w800, fontSize: size);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Flexible(child: Text(from, style: style, overflow: TextOverflow.ellipsis)),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: Icon(Icons.swap_horiz, color: color, size: size + 1),
-        ),
-        Flexible(child: Text(to, style: style, overflow: TextOverflow.ellipsis)),
-      ],
-    );
-  }
-}
-
-// ---------------------------------------------------------------- map placeholder
-class MapPlaceholder extends StatelessWidget {
-  final bool showRoute;
-  final bool showPin;
-  final Color bg;
-  final Color line;
-  final Color? water;
-
-  const MapPlaceholder({
+  const RouteHeading({
     super.key,
-    this.showRoute = false,
-    this.showPin = false,
-    this.bg = const Color(0xFFE9EEF1),
-    this.line = Colors.white,
-    this.water = const Color(0xFFA6D8EE),
+    this.from = 'FEU Manila',
+    this.to = 'SM Fairview',
+    this.color = C.cyan,
+    this.size = 17,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
+    final style = GoogleFonts.poppins(
+      color: color,
+      fontWeight: FontWeight.w800,
+      fontSize: size,
+    );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        CustomPaint(painter: _MapPainter(bg, line, water, showRoute)),
-        if (showPin)
-          const Center(
-            child: Icon(Icons.location_on, color: Color(0xFF1E88E5), size: 34),
-          ),
+        Flexible(
+          child: Text(from, style: style, overflow: TextOverflow.ellipsis),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Icon(Icons.swap_horiz, color: color, size: size + 1),
+        ),
+        Flexible(
+          child: Text(to, style: style, overflow: TextOverflow.ellipsis),
+        ),
       ],
     );
   }
-}
-
-class _MapPainter extends CustomPainter {
-  final Color bg;
-  final Color line;
-  final Color? water;
-  final bool route;
-  _MapPainter(this.bg, this.line, this.water, this.route);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = bg);
-    if (water != null) {
-      final p = Path()
-        ..moveTo(0, size.height * 0.35)
-        ..quadraticBezierTo(size.width * 0.22, size.height * 0.5,
-            size.width * 0.12, size.height * 0.8)
-        ..lineTo(0, size.height)
-        ..close();
-      canvas.drawPath(p, Paint()..color = water!);
-    }
-    final rnd = Random(11);
-    final minor = Paint()
-      ..color = line
-      ..strokeWidth = 1.5
-      ..style = PaintingStyle.stroke;
-    final major = Paint()
-      ..color = line
-      ..strokeWidth = 4
-      ..style = PaintingStyle.stroke;
-    Offset pt() =>
-        Offset(rnd.nextDouble() * size.width, rnd.nextDouble() * size.height);
-    for (var i = 0; i < 45; i++) {
-      canvas.drawLine(pt(), pt(), minor);
-    }
-    for (var i = 0; i < 6; i++) {
-      canvas.drawLine(pt(), pt(), major);
-    }
-    if (route) {
-      final path = Path()
-        ..moveTo(size.width * 0.2, size.height * 0.95)
-        ..lineTo(size.width * 0.45, size.height * 0.62)
-        ..lineTo(size.width * 0.5, size.height * 0.3)
-        ..lineTo(size.width * 0.62, size.height * 0.05);
-      canvas.drawPath(
-          path,
-          Paint()
-            ..color = const Color(0xFF1A1A6E)
-            ..strokeWidth = 9
-            ..style = PaintingStyle.stroke
-            ..strokeCap = StrokeCap.round
-            ..strokeJoin = StrokeJoin.round);
-      canvas.drawPath(
-          path,
-          Paint()
-            ..color = const Color(0xFF5B3DF5)
-            ..strokeWidth = 5
-            ..style = PaintingStyle.stroke
-            ..strokeCap = StrokeCap.round
-            ..strokeJoin = StrokeJoin.round);
-      canvas.drawCircle(Offset(size.width * 0.2, size.height * 0.95), 7,
-          Paint()..color = const Color(0xFF1E88E5));
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 /// Big round "map" card used on the popup and success screens.
@@ -473,73 +406,173 @@ class CircleMapCard extends StatelessWidget {
         aspectRatio: 1,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(16),
-          child: Image.asset(
-            imgPath,
-            height: 30,
-          ),
+          child: Image.asset(imgPath, height: 30),
         ),
       ),
     );
   }
 }
 
-/// Map on top, rounded dark sheet on the bottom (Home / Details / Guide screens).
-class MapSheetPage extends StatelessWidget {
+/// Map on top, draggable rounded dark sheet on the bottom (Move It / Angkas / Sakay.ph style).
+class MapSheetPage extends StatefulWidget {
   final Widget sheet;
   final double sheetFraction;
+  final double minFraction;
+  final double maxFraction;
   final bool showRoute;
   final bool showPin;
+  final List<LatLng>? routePoints;
 
   const MapSheetPage({
     super.key,
     required this.sheet,
-    this.sheetFraction = 0.6,
+    this.sheetFraction = 0.66,
+    this.minFraction = 0.22,
+    this.maxFraction = 0.92,
     this.showRoute = false,
     this.showPin = false,
+    this.routePoints,
   });
 
   @override
+  State<MapSheetPage> createState() => _MapSheetPageState();
+}
+
+class _MapSheetPageState extends State<MapSheetPage> {
+  final DraggableScrollableController _sheetController =
+      DraggableScrollableController();
+
+  @override
+  void dispose() {
+    _sheetController.dispose();
+    super.dispose();
+  }
+
+  Widget _attachController(ScrollController controller) {
+    final w = widget.sheet;
+    if (w is ListView && w.childrenDelegate is SliverChildListDelegate) {
+      final delegate = w.childrenDelegate as SliverChildListDelegate;
+      return ListView(
+        controller: controller,
+        padding: w.padding,
+        physics: const ClampingScrollPhysics(),
+        children: delegate.children,
+      );
+    }
+    return SingleChildScrollView(
+      controller: controller,
+      physics: const ClampingScrollPhysics(),
+      child: w,
+    );
+  }
+
+  void _onHandleDrag(DragUpdateDetails details, double availableHeight) {
+    if (availableHeight <= 0 || !_sheetController.isAttached) return;
+    final deltaFraction = details.primaryDelta! / availableHeight;
+    final nextSize = (_sheetController.size - deltaFraction).clamp(
+      widget.minFraction,
+      widget.maxFraction,
+    );
+    _sheetController.jumpTo(nextSize);
+  }
+
+  void _onHandleDragEnd(DragEndDetails details) {
+    if (!_sheetController.isAttached) return;
+    final current = _sheetController.size;
+    final midLow = (widget.minFraction + widget.sheetFraction) / 2;
+    final midHigh = (widget.sheetFraction + widget.maxFraction) / 2;
+
+    final target = current < midLow
+        ? widget.minFraction
+        : (current < midHigh ? widget.sheetFraction : widget.maxFraction);
+
+    _sheetController.animateTo(
+      target,
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final initial = widget.sheetFraction.clamp(
+      widget.minFraction,
+      widget.maxFraction,
+    );
+
     return Scaffold(
       body: Column(
         children: [
           const TopBar(),
           Expanded(
             child: LayoutBuilder(
-              builder: (context, cons) => Stack(
-                children: [
-                  Positioned.fill(
-                    child: MapPlaceholder(showRoute: showRoute, showPin: showPin),
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    height: cons.maxHeight * sheetFraction,
-                    child: Container(
-                      decoration: const BoxDecoration(
-                        color: C.bg,
-                        borderRadius:
-                            BorderRadius.vertical(top: Radius.circular(28)),
-                      ),
-                      child: Column(
-                        children: [
-                          const SizedBox(height: 8),
-                          Container(
-                            width: 40,
-                            height: 4,
-                            decoration: BoxDecoration(
-                              color: Colors.grey,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                          ),
-                          Expanded(child: sheet),
-                        ],
+              builder: (context, constraints) {
+                final availableHeight = constraints.maxHeight;
+                return Stack(
+                  children: [
+                    Positioned.fill(
+                      child: AppMapView(
+                        showRoute: widget.showRoute,
+                        showPin: widget.showPin,
+                        routePoints: widget.routePoints,
                       ),
                     ),
-                  ),
-                ],
-              ),
+                    DraggableScrollableSheet(
+                      controller: _sheetController,
+                      initialChildSize: initial,
+                      minChildSize: widget.minFraction,
+                      maxChildSize: widget.maxFraction,
+                      snap: false,
+                      builder: (context, scrollController) {
+                        return Container(
+                          decoration: const BoxDecoration(
+                            color: C.bg,
+                            borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(28),
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black45,
+                                blurRadius: 16,
+                                offset: Offset(0, -4),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            children: [
+                              GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onVerticalDragUpdate: (d) =>
+                                    _onHandleDrag(d, availableHeight),
+                                onVerticalDragEnd: _onHandleDragEnd,
+                                child: Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 12,
+                                  ),
+                                  child: Center(
+                                    child: Container(
+                                      width: 44,
+                                      height: 5,
+                                      decoration: BoxDecoration(
+                                        color: Colors.grey,
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                child: _attachController(scrollController),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ],
