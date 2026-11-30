@@ -1,9 +1,11 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-
+import 'dart:ui';
 import 'common.dart';
 import 'shell.dart';
 import 'share_route.dart';
+
 
 // ======================================================================
 // HARDCODED LOGIN CREDENTIALS - change these two values to whatever you want
@@ -16,6 +18,7 @@ final Set<String> _registeredEmails = {};
 final Map<String, String> _registeredAccounts = {};
 
 /// Slide 1 - Loading page
+
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -23,23 +26,276 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> {
+class _SplashScreenState extends State<SplashScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  late final Animation<double> _darkProgress;
+  late final Animation<double> _logoOpacity;
+  late final Animation<double> _logoScale;
+
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(seconds: 2), () {
-      if (!mounted) return;
-      Navigator.of(
-        context,
-      ).pushReplacement(MaterialPageRoute(builder: (_) => const LoginScreen()));
-    });
+
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 5500),
+    );
+
+    _darkProgress = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(
+        0.45,
+        0.84,
+        curve: Curves.easeInOutCubic,
+      ),
+    );
+
+    _logoOpacity = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(
+        0.80,
+        0.96,
+        curve: Curves.easeIn,
+      ),
+    );
+
+    _logoScale = Tween<double>(
+      begin: 0.7,
+      end: 1.0,
+    ).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(
+          0.80,
+          1.0,
+          curve: Curves.easeOutBack,
+        ),
+      ),
+    );
+
+    _startAnimation();
+  }
+
+  Future<void> _startAnimation() async {
+    await _controller.forward();
+
+    if (!mounted) return;
+
+    await Future.delayed(const Duration(milliseconds: 500));
+
+    if (!mounted) return;
+
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder(
+        transitionDuration: const Duration(milliseconds: 800),
+        pageBuilder: (context, animation, secondaryAnimation) {
+          return const LoginScreen();
+        },
+        transitionsBuilder:
+            (context, animation, secondaryAnimation, child) {
+          return FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.08),
+                end: Offset.zero,
+              ).animate(
+                CurvedAnimation(
+                  parent: animation,
+                  curve: Curves.easeOut,
+                ),
+              ),
+              child: child,
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(body: Center(child: LogoMark(size: 64)));
+    return Scaffold(
+      backgroundColor: const Color(0xFF1B1B1D),
+      body: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, child) {
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              // Liquid color background and dark pour
+              CustomPaint(
+                painter: LiquidSplashPainter(
+                  darkProgress: _darkProgress.value,
+                  wavePhase: _controller.value * math.pi * 2,
+                ),
+                size: Size.infinite,
+              ),
+
+              // Logo appears after the dark liquid covers the screen
+              Center(
+                child: FadeTransition(
+                  opacity: _logoOpacity,
+                  child: ScaleTransition(
+                    scale: _logoScale,
+                    child: const LogoMark(size: 85),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
   }
 }
+
+class LiquidSplashPainter extends CustomPainter {
+  final double darkProgress;
+  final double wavePhase;
+
+  LiquidSplashPainter({
+    required this.darkProgress,
+    required this.wavePhase,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final width = size.width;
+    final height = size.height;
+
+    final paint = Paint()
+      ..style = PaintingStyle.fill;
+
+    // Base pink layer
+    paint.color = const Color(0xFFFF2469);
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, width, height),
+      paint,
+    );
+
+    // Cyan liquid layer
+    final cyanPath = Path()
+      ..moveTo(0, height * 0.28 + math.sin(wavePhase) * 12)
+      ..cubicTo(
+        width * 0.35,
+        height * 0.18 + math.sin(wavePhase + 1) * 15,
+        width * 0.20,
+        height * 0.53 + math.sin(wavePhase + 2) * 12,
+        width,
+        height * 0.42 + math.sin(wavePhase + 1.5) * 12,
+      )
+      ..lineTo(width, height)
+      ..lineTo(0, height)
+      ..close();
+
+    paint.color = const Color(0xFF00F0FF);
+    canvas.drawPath(cyanPath, paint);
+
+    // Lime liquid layer
+    final limePath = Path()
+      ..moveTo(0, height * 0.65 + math.sin(wavePhase + 2) * 12)
+      ..cubicTo(
+        width * 0.35,
+        height * 0.72 + math.sin(wavePhase + 1) * 15,
+        width * 0.45,
+        height * 0.96 + math.sin(wavePhase + 3) * 10,
+        width * 0.70,
+        height * 0.80 + math.sin(wavePhase + 2) * 12,
+      )
+      ..cubicTo(
+        width * 0.88,
+        height * 0.70 + math.sin(wavePhase + 1) * 12,
+        width * 0.90,
+        height * 0.90 + math.sin(wavePhase + 2) * 10,
+        width,
+        height * 0.87,
+      )
+      ..lineTo(width, height)
+      ..lineTo(0, height)
+      ..close();
+
+    paint.color = const Color(0xFFE2FF05);
+    canvas.drawPath(limePath, paint);
+
+    
+    // Dark liquid pours down like a large organic blob
+    if (darkProgress > 0) {
+      final pourY = height * (-0.25 + darkProgress * 1.40);
+
+      final wave = 35 * (1 - darkProgress) + 8;
+
+      final darkPath = Path()
+        ..moveTo(0, 0)
+        ..lineTo(width, 0)
+        ..lineTo(
+          width,
+          pourY + math.sin(wavePhase) * wave,
+        )
+
+        // Right rounded bulge
+        ..cubicTo(
+          width * 0.95,
+          pourY + wave * 2.2,
+          width * 0.82,
+          pourY - wave * 0.8,
+          width * 0.72,
+          pourY + wave * 0.6,
+        )
+
+        // Large middle-right blob
+        ..cubicTo(
+          width * 0.62,
+          pourY + wave * 2.8,
+          width * 0.53,
+          pourY + wave * 3.2,
+          width * 0.43,
+          pourY + wave * 1.2,
+        )
+
+        // Middle rounded section
+        ..cubicTo(
+          width * 0.32,
+          pourY - wave * 0.8,
+          width * 0.25,
+          pourY - wave * 0.5,
+          width * 0.20,
+          pourY + wave * 1.0,
+        )
+
+        // Left dripping bulge
+        ..cubicTo(
+          width * 0.12,
+          pourY + wave * 2.8,
+          width * 0.05,
+          pourY + wave * 2.0,
+          0,
+          pourY + math.sin(wavePhase + 2) * wave,
+        )
+
+        ..close();
+
+      paint.color = const Color(0xFF1B1B1D);
+      canvas.drawPath(darkPath, paint);
+    }
+
+  }
+
+  @override
+  bool shouldRepaint(covariant LiquidSplashPainter oldDelegate) {
+    return oldDelegate.darkProgress != darkProgress ||
+        oldDelegate.wavePhase != wavePhase;
+  }
+}
+
 
 /// Slide 1 - Sign in / Log in page
 class LoginScreen extends StatefulWidget {
