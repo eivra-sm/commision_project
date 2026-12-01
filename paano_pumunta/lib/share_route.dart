@@ -16,7 +16,37 @@ class PickedRouteImage {
   const PickedRouteImage({required this.name, required this.bytes});
 }
 
-/// Slide 2 - Share a Route (3 variants: normal, train, walk)
+/// Holds all the state for a single ride card.
+class _RideData {
+  int mode = 0;
+  int line = -1;
+  Duration? duration;
+  bool isPickingImage = false;
+
+  final TextEditingController start = TextEditingController();
+  final TextEditingController dropOff = TextEditingController();
+  final TextEditingController stationFrom = TextEditingController();
+  final TextEditingController stationTo = TextEditingController();
+  final TextEditingController signboard = TextEditingController();
+  final TextEditingController fare = TextEditingController();
+  final TextEditingController travelTime = TextEditingController();
+  final List<PickedRouteImage> files = [];
+
+  bool get isTrain => mode == 0;
+  bool get isWalk => mode == 5;
+
+  void dispose() {
+    start.dispose();
+    dropOff.dispose();
+    stationFrom.dispose();
+    stationTo.dispose();
+    signboard.dispose();
+    fare.dispose();
+    travelTime.dispose();
+  }
+}
+
+/// Slide 2 - Share a Route (multiple rides)
 class ShareRouteScreen extends StatefulWidget {
   const ShareRouteScreen({super.key});
 
@@ -31,43 +61,28 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
 
   final DraggableScrollableController _sheetController =
       DraggableScrollableController();
+  ScrollController? _listScroll;
 
   final ImagePicker _imagePicker = ImagePicker();
 
   final TextEditingController _fromController = TextEditingController();
   final TextEditingController _toController = TextEditingController();
-  final TextEditingController _stationFromController = TextEditingController();
-  final TextEditingController _stationToController = TextEditingController();
-  final TextEditingController _signboardController = TextEditingController();
-  final TextEditingController _fareController = TextEditingController();
-  final TextEditingController _travelTimeController = TextEditingController();
 
-  int _mode = 0;
-  int _line = -1;
-  final List<TextEditingController> _mid = [];
-  final List<PickedRouteImage> _pickedFiles = [];
-  Duration? _selectedDuration;
+  final List<_RideData> _rides = [_RideData()];
   String? _errorText;
-  bool _isPickingImage = false;
-
-  bool get _isTrain => _mode == 0;
-  bool get _isWalk => _mode == 5;
 
   @override
   void dispose() {
     _sheetController.dispose();
     _fromController.dispose();
     _toController.dispose();
-    _stationFromController.dispose();
-    _stationToController.dispose();
-    _signboardController.dispose();
-    _fareController.dispose();
-    _travelTimeController.dispose();
-    for (final c in _mid) {
-      c.dispose();
+    for (final r in _rides) {
+      r.dispose();
     }
     super.dispose();
   }
+
+  // ---------------------------------------------------------------- sheet drag
 
   void _onHandleDrag(DragUpdateDetails details, double availableHeight) {
     if (availableHeight <= 0 || !_sheetController.isAttached) return;
@@ -96,6 +111,32 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
     );
   }
 
+  // ------------------------------------------------------------------- actions
+
+  void _addRide() {
+    setState(() => _rides.add(_RideData()));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = _listScroll;
+      if (c != null && c.hasClients) {
+        c.animateTo(
+          c.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  void _removeRide(int index) {
+    // Ride 1 is always kept.
+    if (index <= 0 || index >= _rides.length) return;
+    final removed = _rides.removeAt(index);
+    setState(() => _errorText = null);
+    // Dispose after the frame so the removed card's TextFields
+    // are out of the tree before their controllers are disposed.
+    WidgetsBinding.instance.addPostFrameCallback((_) => removed.dispose());
+  }
+
   String _formatDuration(Duration d) {
     final hours = d.inHours;
     final minutes = d.inMinutes.remainder(60);
@@ -106,11 +147,11 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
     return '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
   }
 
-  Future<void> _pickTravelTime() async {
-    final initial = _selectedDuration != null
+  Future<void> _pickTravelTime(_RideData ride) async {
+    final initial = ride.duration != null
         ? TimeOfDay(
-            hour: _selectedDuration!.inHours.clamp(0, 23),
-            minute: _selectedDuration!.inMinutes.remainder(60),
+            hour: ride.duration!.inHours.clamp(0, 23),
+            minute: ride.duration!.inMinutes.remainder(60),
           )
         : const TimeOfDay(hour: 0, minute: 30);
 
@@ -140,15 +181,15 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
 
     final duration = Duration(hours: picked.hour, minutes: picked.minute);
     setState(() {
-      _selectedDuration = duration;
-      _travelTimeController.text = _formatDuration(duration);
+      ride.duration = duration;
+      ride.travelTime.text = _formatDuration(duration);
       _errorText = null;
     });
   }
 
-  Future<void> _pickImagesFromDevice() async {
-    if (_isPickingImage) return;
-    setState(() => _isPickingImage = true);
+  Future<void> _pickImagesFromDevice(_RideData ride) async {
+    if (ride.isPickingImage) return;
+    setState(() => ride.isPickingImage = true);
 
     try {
       final pickedList = await _imagePicker.pickMultiImage();
@@ -161,7 +202,7 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
         }
         if (!mounted) return;
         setState(() {
-          _pickedFiles.addAll(loaded);
+          ride.files.addAll(loaded);
           _errorText = null;
         });
       }
@@ -172,62 +213,60 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
       });
     } finally {
       if (mounted) {
-        setState(() => _isPickingImage = false);
+        setState(() => ride.isPickingImage = false);
       }
     }
   }
+
+  void _fail(String msg) => setState(() => _errorText = msg);
 
   void _validateAndSubmit() {
     final from = _fromController.text.trim();
     final to = _toController.text.trim();
 
     if (from.isEmpty || to.isEmpty) {
-      setState(() {
-        _errorText = 'Please enter both "Coming from?" and "Going to?".';
-      });
+      _fail('Please enter both "Coming from?" and "Going to?".');
       return;
     }
 
-    if (_isTrain) {
-      if (_line < 0) {
-        setState(() {
-          _errorText = 'Please select a train line (LRT-1, LRT-2, or MRT-3).';
-        });
-        return;
-      }
-      if (_stationFromController.text.trim().isEmpty ||
-          _stationToController.text.trim().isEmpty) {
-        setState(() {
-          _errorText = 'Please enter both origin and destination stations.';
-        });
-        return;
-      }
-    }
+    for (var i = 0; i < _rides.length; i++) {
+      final r = _rides[i];
+      final p = 'Ride ${i + 1}: ';
 
-    if (!_isWalk) {
-      final rawFare = _fareController.text.trim();
-      final parsedFare = double.tryParse(rawFare);
-      if (rawFare.isEmpty || parsedFare == null || parsedFare <= 0) {
-        setState(() {
-          _errorText = 'Enter a valid fare in Philippine Peso (₱), e.g. 15.00.';
-        });
+      if (r.start.text.trim().isEmpty || r.dropOff.text.trim().isEmpty) {
+        _fail('${p}Please enter both starting point and drop-off point.');
         return;
       }
-      if (parsedFare > 5000) {
-        setState(() {
-          _errorText =
-              'Fare amount looks unusually high. Please double-check ₱.';
-        });
-        return;
-      }
-    }
 
-    if (_selectedDuration == null || _selectedDuration!.inMinutes <= 0) {
-      setState(() {
-        _errorText =
-            'Please select a valid travel time using the clock picker.';
-      });
-      return;
+      if (r.isTrain) {
+        if (r.line < 0) {
+          _fail('${p}Please select a train line (LRT-1, LRT-2, or MRT-3).');
+          return;
+        }
+        if (r.stationFrom.text.trim().isEmpty ||
+            r.stationTo.text.trim().isEmpty) {
+          _fail('${p}Please enter both origin and destination stations.');
+          return;
+        }
+      }
+
+      if (!r.isWalk) {
+        final rawFare = r.fare.text.trim();
+        final parsedFare = double.tryParse(rawFare);
+        if (rawFare.isEmpty || parsedFare == null || parsedFare <= 0) {
+          _fail('${p}Enter a valid fare in Philippine Peso (₱), e.g. 15.00.');
+          return;
+        }
+        if (parsedFare > 5000) {
+          _fail('${p}Fare amount looks unusually high. Please double-check ₱.');
+          return;
+        }
+      }
+
+      if (r.duration == null || r.duration!.inMinutes <= 0) {
+        _fail('${p}Please select a valid travel time using the clock picker.');
+        return;
+      }
     }
 
     setState(() => _errorText = null);
@@ -236,15 +275,17 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
         .push(MaterialPageRoute(builder: (_) => const ShareSuccessScreen()));
   }
 
+  // ------------------------------------------------------------------- widgets
+
   Widget _label(String t) => SectionLabel(t);
 
-  Widget _fareAndTime() => Column(
+  Widget _fareAndTime(_RideData ride) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      if (!_isWalk) ...[
+      if (!ride.isWalk) ...[
         _label('Fare (PHP / ₱)'),
         TextField(
-          controller: _fareController,
+          controller: ride.fare,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: [
             FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
@@ -291,10 +332,10 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
       ],
       _label('Travel Time'),
       GestureDetector(
-        onTap: _pickTravelTime,
+        onTap: () => _pickTravelTime(ride),
         child: AbsorbPointer(
           child: PillField(
-            controller: _travelTimeController,
+            controller: ride.travelTime,
             hint: 'Tap clock to select time (e.g. 00:30)',
             prefix: const Icon(
               Icons.access_time_filled,
@@ -308,7 +349,7 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
     ],
   );
 
-  Widget _attach() => Column(
+  Widget _attach(_RideData ride) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       _label('Attach Images'),
@@ -321,15 +362,15 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
         spacing: 10,
         runSpacing: 10,
         children: [
-          for (var i = 0; i < _pickedFiles.length; i++)
-            _pickedImageTile(_pickedFiles[i], i),
-          _addImageBox(),
+          for (var i = 0; i < ride.files.length; i++) _pickedImageTile(ride, i),
+          _addImageBox(ride),
         ],
       ),
     ],
   );
 
-  Widget _pickedImageTile(PickedRouteImage file, int index) {
+  Widget _pickedImageTile(_RideData ride, int index) {
+    final file = ride.files[index];
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -355,7 +396,7 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
           top: -6,
           right: -6,
           child: GestureDetector(
-            onTap: () => setState(() => _pickedFiles.removeAt(index)),
+            onTap: () => setState(() => ride.files.removeAt(index)),
             child: Container(
               width: 20,
               height: 20,
@@ -371,8 +412,8 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
     );
   }
 
-  Widget _addImageBox() => GestureDetector(
-    onTap: _pickImagesFromDevice,
+  Widget _addImageBox(_RideData ride) => GestureDetector(
+    onTap: () => _pickImagesFromDevice(ride),
     child: Container(
       width: 64,
       height: 64,
@@ -380,7 +421,7 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
         color: C.grey,
         borderRadius: BorderRadius.circular(14),
       ),
-      child: _isPickingImage
+      child: ride.isPickingImage
           ? const Padding(
               padding: EdgeInsets.all(18),
               child: CircularProgressIndicator(
@@ -396,7 +437,7 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
     ),
   );
 
-  Widget _trainSection() => Column(
+  Widget _trainSection(_RideData ride) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       const SizedBox(height: 14),
@@ -406,23 +447,23 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
             if (i > 0) const SizedBox(width: 10),
             Expanded(
               child: GestureDetector(
-                onTap: () => setState(() => _line = i),
+                onTap: () => setState(() => ride.line = i),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 150),
                   padding: const EdgeInsets.symmetric(vertical: 9),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: _line == i ? C.lime : C.card2,
+                    color: ride.line == i ? C.lime : C.card2,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: _line == i ? C.lime : Colors.white30,
+                      color: ride.line == i ? C.lime : Colors.white30,
                     ),
                   ),
                   child: Text(
                     const ['LRT-1', 'LRT-2', 'MRT-3'][i],
                     style: GoogleFonts.poppins(
                       fontSize: 11,
-                      color: _line == i ? Colors.black : Colors.white70,
+                      color: ride.line == i ? Colors.black : Colors.white70,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -434,7 +475,7 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
       ),
       const SizedBox(height: 12),
       PillField(
-        controller: _stationFromController,
+        controller: ride.stationFrom,
         hint: 'Station from',
         fill: C.card2,
         textColor: Colors.white,
@@ -447,7 +488,7 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
       ),
       const SizedBox(height: 10),
       PillField(
-        controller: _stationToController,
+        controller: ride.stationTo,
         hint: 'Station to',
         fill: C.card2,
         textColor: Colors.white,
@@ -460,6 +501,109 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
       ),
     ],
   );
+
+  /// One "Ride N" card.
+  Widget _rideCard(int index) {
+    final ride = _rides[index];
+
+    return DarkCard(
+      radius: 28,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Ride ${index + 1}',
+                  style: GoogleFonts.poppins(
+                    color: C.cyan,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+              if (index > 0)
+                GestureDetector(
+                  onTap: () => _removeRide(index),
+                  behavior: HitTestBehavior.opaque,
+                  child: Container(
+                    width: 26,
+                    height: 26,
+                    decoration: const BoxDecoration(
+                      color: C.pink,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.close,
+                      size: 16,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          PillField(
+            controller: ride.start,
+            hint: 'Starting Point',
+            prefix: const Icon(
+              Icons.radio_button_unchecked,
+              color: Colors.grey,
+              size: 18,
+            ),
+          ),
+          const SizedBox(height: 10),
+          PillField(
+            controller: ride.dropOff,
+            hint: 'Drop-off point',
+            prefix: const Icon(
+              Icons.location_on_outlined,
+              color: Colors.grey,
+              size: 18,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Transportation Mode',
+            style: GoogleFonts.poppins(
+              color: C.lime,
+              fontWeight: FontWeight.w800,
+              fontSize: 14,
+            ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 108,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              itemCount: kModes.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              itemBuilder: (_, i) => ModeTile(
+                mode: kModes[i],
+                selected: i == ride.mode,
+                onTap: () {
+                  setState(() {
+                    ride.mode = i;
+                    _errorText = null;
+                  });
+                },
+              ),
+            ),
+          ),
+          if (ride.isTrain) _trainSection(ride),
+          if (!ride.isTrain && !ride.isWalk) ...[
+            _label('Vehicle Signboards'),
+            PillField(controller: ride.signboard, hint: 'Type Here'),
+          ],
+          _fareAndTime(ride),
+          _attach(ride),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -493,6 +637,7 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
                 maxChildSize: _maxFraction,
                 snap: false,
                 builder: (context, scrollController) {
+                  _listScroll = scrollController;
                   return Container(
                     decoration: const BoxDecoration(
                       color: C.bg,
@@ -544,28 +689,6 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
                                   size: 18,
                                 ),
                               ),
-                              for (var i = 0; i < _mid.length; i++) ...[
-                                const SizedBox(height: 10),
-                                PillField(
-                                  controller: _mid[i],
-                                  hint: 'Mid location ${i + 1}',
-                                  prefix: const Icon(
-                                    Icons.adjust,
-                                    color: Colors.grey,
-                                    size: 18,
-                                  ),
-                                  suffix: IconButton(
-                                    icon: const Icon(
-                                      Icons.close,
-                                      size: 18,
-                                      color: Colors.grey,
-                                    ),
-                                    onPressed: () => setState(() {
-                                      _mid.removeAt(i).dispose();
-                                    }),
-                                  ),
-                                ),
-                              ],
                               const SizedBox(height: 10),
                               PillField(
                                 controller: _toController,
@@ -577,54 +700,13 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
                                 ),
                               ),
                               const SizedBox(height: 16),
-                              DarkCard(
-                                radius: 28,
-                                padding: const EdgeInsets.all(16),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Transportation Mode',
-                                      style: GoogleFonts.poppins(
-                                        color: C.lime,
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 10),
-                                    SizedBox(
-                                      height: 108,
-                                      child: ListView.separated(
-                                        scrollDirection: Axis.horizontal,
-                                        physics: const BouncingScrollPhysics(),
-                                        itemCount: kModes.length,
-                                        separatorBuilder: (_, __) =>
-                                            const SizedBox(width: 12),
-                                        itemBuilder: (_, i) => ModeTile(
-                                          mode: kModes[i],
-                                          selected: i == _mode,
-                                          onTap: () {
-                                            setState(() {
-                                              _mode = i;
-                                              _errorText = null;
-                                            });
-                                          },
-                                        ),
-                                      ),
-                                    ),
-                                    if (_isTrain) _trainSection(),
-                                    if (!_isTrain && !_isWalk) ...[
-                                      _label('Vehicle Signboards'),
-                                      PillField(
-                                        controller: _signboardController,
-                                        hint: 'Type Here',
-                                      ),
-                                    ],
-                                    _fareAndTime(),
-                                    _attach(),
-                                  ],
+                              for (var i = 0; i < _rides.length; i++) ...[
+                                if (i > 0) const SizedBox(height: 16),
+                                KeyedSubtree(
+                                  key: ObjectKey(_rides[i]),
+                                  child: _rideCard(i),
                                 ),
-                              ),
+                              ],
                               if (_errorText != null) ...[
                                 const SizedBox(height: 12),
                                 Text(
@@ -637,35 +719,40 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
                                 ),
                               ],
                               const SizedBox(height: 18),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: PillButton(
-                                      label: '+ Add mid location',
-                                      color: C.pink,
-                                      textColor: Colors.white,
-                                      fontSize: 12,
-                                      onTap: () {
-                                        setState(() {
-                                          _mid.add(TextEditingController());
-                                        });
-                                      },
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: PillButton(
-                                      label: 'Share Route!',
-                                      color: C.cyan,
-                                      fontSize: 12,
-                                      onTap: _validateAndSubmit,
-                                    ),
-                                  ),
-                                ],
-                              ),
+
                               SizedBox(
                                 height:
                                     MediaQuery.of(context).padding.bottom + 16,
+                              ),
+                            ],
+                          ),
+                        ),
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            20,
+                            12,
+                            20,
+                            MediaQuery.of(context).padding.bottom + 16,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: PillButton(
+                                  label: '+ Add another ride',
+                                  color: C.pink,
+                                  textColor: Colors.white,
+                                  fontSize: 12,
+                                  onTap: _addRide,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: PillButton(
+                                  label: 'Share Route!',
+                                  color: C.cyan,
+                                  fontSize: 12,
+                                  onTap: _validateAndSubmit,
+                                ),
                               ),
                             ],
                           ),
