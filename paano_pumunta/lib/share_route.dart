@@ -5,6 +5,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:flutter/services.dart';
 
 import 'app_state.dart';
 import 'common.dart';
@@ -24,6 +25,7 @@ class _EditableRide {
   final TextEditingController timeCtrl;
   int modeIndex;
   List<Uint8List> images;
+  Duration? duration;
 
   _EditableRide({
     String startPoint = '',
@@ -99,7 +101,7 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
             travelTime: r.travelTime,
             modeIndex: r.modeIndex,
             images: r.images,
-          ),
+          )..duration = _parseDuration(r.travelTime),
         );
       }
     } else {
@@ -117,6 +119,69 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
     }
     super.dispose();
   }
+
+  String _formatDuration(Duration d) {
+    final hours = d.inHours;
+    final minutes = d.inMinutes.remainder(60);
+    final seconds = d.inSeconds.remainder(60);
+    if (hours > 0) {
+      return '${hours.toString().padLeft(2, '0')}:${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+    }
+    return '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+  }
+
+  /// Reads a saved travel time back into a Duration (for Edit mode).
+  Duration? _parseDuration(String s) {
+    final p = s.split(':').map(int.tryParse).toList();
+    if (p.any((e) => e == null)) return null;
+    if (p.length == 3) {
+      return Duration(hours: p[0]!, minutes: p[1]!, seconds: p[2]!);
+    }
+    if (p.length == 2) return Duration(minutes: p[0]!, seconds: p[1]!);
+    return null;
+  }
+
+  Future<void> _pickTravelTime(_EditableRide ride) async {
+    final initial = ride.duration != null
+        ? TimeOfDay(
+            hour: ride.duration!.inHours.clamp(0, 23),
+            minute: ride.duration!.inMinutes.remainder(60),
+          )
+        : const TimeOfDay(hour: 0, minute: 30);
+
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: initial,
+      helpText: 'Select Travel Time (Hours : Minutes)',
+      builder: (context, child) {
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+          child: Theme(
+            data: Theme.of(context).copyWith(
+              colorScheme: const ColorScheme.dark(
+                primary: C.lime,
+                onPrimary: Colors.black,
+                surface: C.card,
+                onSurface: Colors.white,
+              ),
+            ),
+            child: child!,
+          ),
+        );
+      },
+    );
+
+    if (picked == null || !mounted) return;
+
+    final duration = Duration(hours: picked.hour, minutes: picked.minute);
+    setState(() {
+      ride.duration = duration;
+      ride.timeCtrl.text = _formatDuration(duration);
+    });
+  }
+
+  void _snack(String msg) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
 
   Future<void> _detectGps() async {
     try {
@@ -194,6 +259,30 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
       return;
     }
 
+    for (var i = 0; i < _rides.length; i++) {
+      final r = _rides[i];
+      final p = 'Ride ${i + 1}: ';
+
+      if (r.modeIndex != 5) {
+        final fare = double.tryParse(r.fareCtrl.text.trim());
+        if (fare == null || fare <= 0) {
+          _snack('${p}Enter a valid fare in Philippine Peso (₱), e.g. 15.00.');
+          return;
+        }
+        if (fare > 5000) {
+          _snack(
+            '${p}Fare amount looks unusually high. Please double-check ₱.',
+          );
+          return;
+        }
+      }
+
+      if (r.duration == null || r.duration!.inSeconds <= 0) {
+        _snack('${p}Please select a valid travel time using the clock picker.');
+        return;
+      }
+    }
+
     final builtRides = _rides.map((r) {
       final isTrain = r.modeIndex == 0;
       final isWalk = r.modeIndex == 5;
@@ -209,7 +298,7 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
         stationFrom: isTrain ? r.stationFromCtrl.text.trim() : null,
         stationTo: isTrain ? r.stationToCtrl.text.trim() : null,
         signboard: (!isTrain && !isWalk) ? r.signboardCtrl.text.trim() : null,
-        fare: double.tryParse(r.fareCtrl.text.trim()) ?? 0.0,
+        fare: isWalk ? 0.0 : (double.tryParse(r.fareCtrl.text.trim()) ?? 0.0),
         travelTime: r.timeCtrl.text.trim().isEmpty
             ? '00:20'
             : r.timeCtrl.text.trim(),
@@ -267,6 +356,62 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
         color: color,
         fontSize: size,
         fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
+
+  Widget _fareField(_EditableRide ride) => TextField(
+    controller: ride.fareCtrl,
+    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+    inputFormatters: [
+      FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+    ],
+    style: GoogleFonts.poppins(
+      color: Colors.black87,
+      fontSize: 13,
+      fontWeight: FontWeight.w600,
+    ),
+    decoration: InputDecoration(
+      hintText: '0.00',
+      hintStyle: GoogleFonts.poppins(
+        color: const Color(0xFF8A8A8A),
+        fontSize: 13,
+      ),
+      prefixIcon: Padding(
+        padding: const EdgeInsets.only(left: 18, right: 6),
+        child: Text(
+          '₱',
+          style: GoogleFonts.poppins(
+            color: Colors.black87,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+      filled: true,
+      fillColor: C.field,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(30),
+        borderSide: BorderSide.none,
+      ),
+    ),
+  );
+
+  Widget _timeField(_EditableRide ride) => GestureDetector(
+    onTap: () => _pickTravelTime(ride),
+    child: AbsorbPointer(
+      child: PillField(
+        controller: ride.timeCtrl,
+        hint: 'Tap clock to select time (e.g. 00:30)',
+        prefix: const Icon(
+          Icons.access_time_filled,
+          color: Colors.black54,
+          size: 20,
+        ),
+        suffix: const Icon(Icons.schedule, color: Colors.black54, size: 18),
       ),
     ),
   );
@@ -578,14 +723,12 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
               _sectionLabel('Vehicle Signboards', C.lime),
               _pill(ride.signboardCtrl, 'Type Here'),
             ],
-            _sectionLabel('Fare', C.lime),
-            _pill(
-              ride.fareCtrl,
-              '0.00',
-              keyboard: const TextInputType.numberWithOptions(decimal: true),
-            ),
+            if (!isWalk) ...[
+              _sectionLabel('Fare (PHP / ₱)', C.lime),
+              _fareField(ride),
+            ],
             _sectionLabel('Travel Time', C.lime),
-            _pill(ride.timeCtrl, '00:00'),
+            _timeField(ride),
             _sectionLabel('Attach Images', C.lime),
             Padding(
               padding: const EdgeInsets.only(left: 2, bottom: 8),
