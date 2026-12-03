@@ -32,8 +32,8 @@ class _EditableRide {
     String trainLine = 'MRT-3',
     String stationFrom = '',
     String stationTo = '',
-    double fare = 15.0,
-    String travelTime = '00:20',
+    double? fare, // null = empty field showing the "0.00" hint (per mockup)
+    String travelTime = '', // empty = shows hint, falls back to 00:20 on submit
     this.modeIndex = 1,
     List<Uint8List>? images,
   }) : startCtrl = TextEditingController(text: startPoint),
@@ -42,7 +42,9 @@ class _EditableRide {
        trainLineCtrl = TextEditingController(text: trainLine),
        stationFromCtrl = TextEditingController(text: stationFrom),
        stationToCtrl = TextEditingController(text: stationTo),
-       fareCtrl = TextEditingController(text: fare.toStringAsFixed(0)),
+       fareCtrl = TextEditingController(
+         text: fare == null ? '' : fare.toStringAsFixed(fare % 1 == 0 ? 0 : 2),
+       ),
        timeCtrl = TextEditingController(text: travelTime),
        images = List<Uint8List>.from(images ?? []);
 
@@ -67,9 +69,12 @@ class ShareRouteScreen extends StatefulWidget {
 }
 
 class _ShareRouteScreenState extends State<ShareRouteScreen> {
+  static const _pillFill = Color(0xFFF7F7F7);
+
   late final TextEditingController _fromCtrl;
   late final TextEditingController _toCtrl;
   final List<_EditableRide> _rides = [];
+  final _scroll = ScrollController();
   LatLng _pinCenter = kFeuManila;
   int _pinTarget = 0;
 
@@ -106,6 +111,7 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
   void dispose() {
     _fromCtrl.dispose();
     _toCtrl.dispose();
+    _scroll.dispose();
     for (final r in _rides) {
       r.dispose();
     }
@@ -162,6 +168,19 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
     if (mounted) setState(() {});
   }
 
+  /// "+ Add another ride": appends a whole new ride box below and scrolls to it.
+  void _addRide() {
+    setState(() => _rides.add(_EditableRide()));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scroll.hasClients) return;
+      _scroll.animateTo(
+        _scroll.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
   void _submitRoute() {
     final fromText = _fromCtrl.text.trim();
     final toText = _toCtrl.text.trim();
@@ -176,6 +195,8 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
     }
 
     final builtRides = _rides.map((r) {
+      final isTrain = r.modeIndex == 0;
+      final isWalk = r.modeIndex == 5;
       return RideStep(
         startPoint: r.startCtrl.text.trim().isEmpty
             ? fromText
@@ -184,10 +205,10 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
             ? toText
             : r.dropOffCtrl.text.trim(),
         modeIndex: r.modeIndex,
-        trainLine: r.modeIndex == 0 ? r.trainLineCtrl.text.trim() : null,
-        stationFrom: r.modeIndex == 0 ? r.stationFromCtrl.text.trim() : null,
-        stationTo: r.modeIndex == 0 ? r.stationToCtrl.text.trim() : null,
-        signboard: r.modeIndex != 0 ? r.signboardCtrl.text.trim() : null,
+        trainLine: isTrain ? r.trainLineCtrl.text.trim() : null,
+        stationFrom: isTrain ? r.stationFromCtrl.text.trim() : null,
+        stationTo: isTrain ? r.stationToCtrl.text.trim() : null,
+        signboard: (!isTrain && !isWalk) ? r.signboardCtrl.text.trim() : null,
         fare: double.tryParse(r.fareCtrl.text.trim()) ?? 0.0,
         travelTime: r.timeCtrl.text.trim().isEmpty
             ? '00:20'
@@ -222,6 +243,10 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
       ),
     );
 
+    _leave();
+  }
+
+  void _leave() {
     if (Navigator.of(context).canPop()) {
       Navigator.of(context).pop();
     } else {
@@ -232,97 +257,280 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final isEdit = widget.existingRoute != null;
-    return MapSheetPage(
-      sheetFraction: 0.76,
-      showPin: true,
-      pinCenter: _pinCenter,
-      onMapTap: _onMapTap,
-      sheet: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 30),
+  // ---------------------------------------------------------------- UI ----
+
+  Widget _sectionLabel(String text, Color color, {double size = 12}) => Padding(
+    padding: const EdgeInsets.only(top: 12, bottom: 6, left: 2),
+    child: Text(
+      text,
+      style: GoogleFonts.poppins(
+        color: color,
+        fontSize: size,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
+
+  /// White pill field from the mockup, with optional leading icon / trailing widget.
+  Widget _pill(
+    TextEditingController c,
+    String hint, {
+    IconData? icon,
+    Widget? trailing,
+    TextInputType? keyboard,
+    bool dark = false,
+  }) => Container(
+    height: 38,
+    padding: const EdgeInsets.symmetric(horizontal: 14),
+    decoration: BoxDecoration(
+      color: dark ? C.card2 : _pillFill,
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Row(
+      children: [
+        if (icon != null) ...[
+          Icon(icon, size: 18, color: Colors.grey),
+          const SizedBox(width: 8),
+        ],
+        Expanded(
+          child: TextField(
+            controller: c,
+            keyboardType: keyboard,
+            style: GoogleFonts.poppins(
+              color: dark ? Colors.white : Colors.black87,
+              fontSize: 12,
+            ),
+            decoration: InputDecoration(
+              hintText: hint,
+              hintStyle: GoogleFonts.poppins(
+                color: dark ? Colors.white54 : Colors.black45,
+                fontSize: 12,
+              ),
+              isDense: true,
+              border: InputBorder.none,
+              contentPadding: EdgeInsets.zero,
+            ),
+          ),
+        ),
+        if (trailing != null) trailing,
+      ],
+    ),
+  );
+
+  Widget _pinButton(int target, VoidCallback onTap, String tooltip) =>
+      IconButton(
+        tooltip: tooltip,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(),
+        icon: Icon(
+          Icons.push_pin,
+          size: 18,
+          color: _pinTarget == target ? const Color(0xFF6FA800) : Colors.grey,
+        ),
+        onPressed: onTap,
+      );
+
+  Widget _routeSection() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
         children: [
-          Row(
-            children: [
-              IconButton(
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-                icon: Icon(Icons.arrow_back, color: ThemeColors.text(context)),
-                onPressed: () {
-                  if (Navigator.of(context).canPop()) {
-                    Navigator.of(context).pop();
-                  } else {
-                    Navigator.of(context).pushAndRemoveUntil(
-                      MaterialPageRoute(builder: (_) => const MainShell()),
-                      (r) => false,
-                    );
-                  }
-                },
-              ),
-              const SizedBox(width: 8),
-              Text(
-                isEdit ? 'Edit Shared Route' : 'Share a Route',
-                style: GoogleFonts.poppins(
-                  color: C.lime,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
+          IconButton(
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(),
+            icon: Icon(
+              Icons.arrow_back,
+              size: 20,
+              color: ThemeColors.text(context),
+            ),
+            onPressed: _leave,
           ),
-          const SizedBox(height: 10),
-          RouteBox(
-            from: _fromCtrl,
-            to: _toCtrl,
-            activePinTarget: _pinTarget,
-            onUseLiveGpsFrom: _detectGps,
-            onPinFromMap: () => setState(() => _pinTarget = 0),
-            onPinToMap: () => setState(() => _pinTarget = 1),
-          ),
-          const SizedBox(height: 12),
-          for (var i = 0; i < _rides.length; i++) _rideEditorCard(i, _rides[i]),
-          const SizedBox(height: 8),
-          PillButton(
-            label: '+ Add Another Ride / Transfer',
-            color: C.cyan,
-            height: 40,
-            onTap: () => setState(() => _rides.add(_EditableRide())),
-          ),
-          const SizedBox(height: 12),
-          PillButton(
-            label: isEdit ? 'Save Changes' : 'Publish Route',
-            color: C.lime,
-            height: 46,
-            onTap: _submitRoute,
+          const SizedBox(width: 8),
+          Text(
+            widget.existingRoute != null ? 'Edit Route' : 'Route',
+            style: GoogleFonts.poppins(
+              color: C.lime,
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ],
       ),
-    );
-  }
+      const SizedBox(height: 8),
+      _pill(
+        _fromCtrl,
+        'Coming from?',
+        icon: Icons.radio_button_unchecked,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: 'Use Current Live GPS',
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(),
+              icon: const Icon(Icons.my_location, size: 18, color: Colors.teal),
+              onPressed: _detectGps,
+            ),
+            const SizedBox(width: 8),
+            _pinButton(
+              0,
+              () => setState(() => _pinTarget = 0),
+              'Pin Origin on Map',
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 8),
+      _pill(
+        _toCtrl,
+        'Going to?',
+        icon: Icons.location_on_outlined,
+        trailing: _pinButton(
+          1,
+          () => setState(() => _pinTarget = 1),
+          'Pin Destination on Map',
+        ),
+      ),
+    ],
+  );
 
-  Widget _rideEditorCard(int index, _EditableRide ride) {
+  Widget _modeSelector(_EditableRide ride) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal, // "Scroll to right"
+    child: Row(
+      children: [
+        for (var m = 0; m < kModes.length; m++)
+          Padding(
+            padding: const EdgeInsets.only(right: 10),
+            child: ModeTile(
+              mode: kModes[m],
+              size: 80,
+              selected: ride.modeIndex == m,
+              onTap: () => setState(() => ride.modeIndex = m),
+            ),
+          ),
+      ],
+    ),
+  );
+
+  static const _trainLines = ['LRT-1', 'LRT-2', 'MRT-3'];
+
+  Widget _trainLineButtons(_EditableRide ride) => Row(
+    children: [
+      for (final line in _trainLines)
+        Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(right: line == _trainLines.last ? 0 : 10),
+            child: GestureDetector(
+              onTap: () => setState(() => ride.trainLineCtrl.text = line),
+              child: Container(
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: C.card2,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: ride.trainLineCtrl.text == line
+                        ? Colors.white
+                        : Colors.transparent,
+                    width: 1.5,
+                  ),
+                ),
+                child: Text(
+                  line,
+                  style: GoogleFonts.poppins(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+    ],
+  );
+
+  Widget _photoStrip(_EditableRide ride) => SizedBox(
+    height: 56,
+    child: ListView(
+      scrollDirection: Axis.horizontal,
+      children: [
+        for (var i = 0; i < ride.images.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.memory(
+                    ride.images[i],
+                    width: 56,
+                    height: 56,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+                Positioned(
+                  top: 2,
+                  right: 2,
+                  child: GestureDetector(
+                    onTap: () => setState(() => ride.images.removeAt(i)),
+                    child: const CircleAvatar(
+                      radius: 9,
+                      backgroundColor: Colors.black87,
+                      child: Icon(Icons.close, size: 11, color: Colors.white),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        GestureDetector(
+          onTap: () => _pickImagesForRide(ride),
+          child: Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: const Color(0xFFBFC4C2),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(Icons.add, color: Colors.white70, size: 26),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _rideBox(int index, _EditableRide ride) {
+    final isTrain = ride.modeIndex == 0;
+    final isWalk = ride.modeIndex == 5;
+
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 14),
       child: DarkCard(
-        radius: 20,
-        padding: const EdgeInsets.all(14),
+        radius: 26,
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Ride ${index + 1}',
-                  style: GoogleFonts.poppins(
-                    color: C.lime,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14,
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      'Ride ${index + 1}',
+                      style: GoogleFonts.poppins(
+                        color: C.cyan,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                      ),
+                    ),
                   ),
                 ),
                 if (_rides.length > 1)
                   IconButton(
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
                     icon: const Icon(
                       Icons.delete_outline,
                       color: C.pink,
@@ -336,162 +544,103 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
               ],
             ),
             const SizedBox(height: 8),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (var m = 0; m < kModes.length; m++)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ModeTile(
-                        mode: kModes[m],
-                        size: 54,
-                        selected: ride.modeIndex == m,
-                        onTap: () => setState(() => ride.modeIndex = m),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-            PillField(
-              controller: ride.startCtrl,
-              hint: 'Boarding / Start Point',
-              fill: C.card2,
-              textColor: Colors.white,
-              hintColor: Colors.white54,
+            _pill(
+              ride.startCtrl,
+              'Starting Point',
+              icon: Icons.radio_button_unchecked,
             ),
             const SizedBox(height: 8),
-            PillField(
-              controller: ride.dropOffCtrl,
-              hint: 'Drop-off Point',
-              fill: C.card2,
-              textColor: Colors.white,
-              hintColor: Colors.white54,
+            _pill(
+              ride.dropOffCtrl,
+              'Drop-off point',
+              icon: Icons.location_on_outlined,
             ),
-            const SizedBox(height: 8),
-            if (ride.modeIndex == 0) ...[
-              PillField(
-                controller: ride.trainLineCtrl,
-                hint: 'Train Line (e.g. LRT-1, LRT-2, MRT-3)',
-                fill: C.card2,
-                textColor: Colors.white,
-                hintColor: Colors.white54,
+            _sectionLabel('Transportation Mode', C.lime, size: 13),
+            _modeSelector(ride),
+            if (isTrain) ...[
+              const SizedBox(height: 14),
+              _trainLineButtons(ride),
+              const SizedBox(height: 10),
+              _pill(
+                ride.stationFromCtrl,
+                'Station from',
+                icon: Icons.location_on_outlined,
+                dark: true,
               ),
               const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: PillField(
-                      controller: ride.stationFromCtrl,
-                      hint: 'Station From',
-                      fill: C.card2,
-                      textColor: Colors.white,
-                      hintColor: Colors.white54,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: PillField(
-                      controller: ride.stationToCtrl,
-                      hint: 'Station To',
-                      fill: C.card2,
-                      textColor: Colors.white,
-                      hintColor: Colors.white54,
-                    ),
-                  ),
-                ],
+              _pill(
+                ride.stationToCtrl,
+                'Station to',
+                icon: Icons.location_on_outlined,
+                dark: true,
               ),
-            ] else
-              PillField(
-                controller: ride.signboardCtrl,
-                hint: 'Signboard / Route Name (e.g. SM Fairview)',
-                fill: C.card2,
-                textColor: Colors.white,
-                hintColor: Colors.white54,
-              ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: PillField(
-                    controller: ride.fareCtrl,
-                    hint: 'Fare (₱)',
-                    keyboardType: TextInputType.number,
-                    fill: C.card2,
-                    textColor: Colors.white,
-                    hintColor: Colors.white54,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: PillField(
-                    controller: ride.timeCtrl,
-                    hint: 'Duration (HH:MM)',
-                    fill: C.card2,
-                    textColor: Colors.white,
-                    hintColor: Colors.white54,
-                  ),
-                ),
-              ],
+            ] else if (!isWalk) ...[
+              _sectionLabel('Vehicle Signboards', C.lime),
+              _pill(ride.signboardCtrl, 'Type Here'),
+            ],
+            _sectionLabel('Fare', C.lime),
+            _pill(
+              ride.fareCtrl,
+              '0.00',
+              keyboard: const TextInputType.numberWithOptions(decimal: true),
             ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                PillButton(
-                  label: 'Upload Photos (${ride.images.length})',
-                  icon: Icons.add_a_photo,
+            _sectionLabel('Travel Time', C.lime),
+            _pill(ride.timeCtrl, '00:00'),
+            _sectionLabel('Attach Images', C.lime),
+            Padding(
+              padding: const EdgeInsets.only(left: 2, bottom: 8),
+              child: Text(
+                'Share images that make your route easier to follow.',
+                style: GoogleFonts.poppins(color: C.lime, fontSize: 8),
+              ),
+            ),
+            _photoStrip(ride),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isEdit = widget.existingRoute != null;
+    return MapSheetPage(
+      sheetFraction: 0.76,
+      showPin: true,
+      pinCenter: _pinCenter,
+      onMapTap: _onMapTap,
+      sheet: ListView(
+        controller: _scroll,
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          _routeSection(),
+          const SizedBox(height: 14),
+          for (var i = 0; i < _rides.length; i++) _rideBox(i, _rides[i]),
+          Row(
+            children: [
+              Expanded(
+                child: PillButton(
+                  label: '+ Add another ride',
                   color: C.pink,
                   textColor: Colors.white,
-                  height: 34,
+                  height: 40,
                   fontSize: 11,
-                  onTap: () => _pickImagesForRide(ride),
+                  onTap: _addRide,
                 ),
-              ],
-            ),
-            if (ride.images.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              SizedBox(
-                height: 64,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: ride.images.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 6),
-                  itemBuilder: (_, imgIdx) => Stack(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: Image.memory(
-                          ride.images[imgIdx],
-                          width: 64,
-                          height: 64,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                      Positioned(
-                        top: 2,
-                        right: 2,
-                        child: GestureDetector(
-                          onTap: () =>
-                              setState(() => ride.images.removeAt(imgIdx)),
-                          child: const CircleAvatar(
-                            radius: 10,
-                            backgroundColor: Colors.black87,
-                            child: Icon(
-                              Icons.close,
-                              size: 12,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: PillButton(
+                  label: isEdit ? 'Save Changes' : 'Share Route!',
+                  color: C.cyan,
+                  height: 40,
+                  fontSize: 11,
+                  onTap: _submitRoute,
                 ),
               ),
             ],
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
