@@ -620,6 +620,23 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  // List<CommuteRoute> searchRoutes(String from, String to) {
+  //   final f = from.trim().toLowerCase();
+  //   final t = to.trim().toLowerCase();
+
+  //   if (f.isEmpty && t.isEmpty) {
+  //     return List.unmodifiable(allRoutes);
+  //   }
+
+  //   return allRoutes.where((r) {
+  //     final routeFrom = r.from.toLowerCase();
+  //     final routeTo = r.to.toLowerCase();
+  //     final matchFrom =
+  //         f.isEmpty || routeFrom.contains(f) || f.contains(routeFrom);
+  //     final matchTo = t.isEmpty || routeTo.contains(t) || t.contains(routeTo);
+  //     return matchFrom && matchTo;
+  //   }).toList();
+  // }
   List<CommuteRoute> searchRoutes(String from, String to) {
     final f = from.trim().toLowerCase();
     final t = to.trim().toLowerCase();
@@ -628,12 +645,39 @@ class AppState extends ChangeNotifier {
       return List.unmodifiable(allRoutes);
     }
 
+    String cleanQuery(String q) =>
+        q.replaceAll(RegExp(r'\([^)]*\)'), '').trim();
+
+    final cf = cleanQuery(f);
+    final ct = cleanQuery(t);
+
     return allRoutes.where((r) {
+      final searchablePlaces = <String>[
+        r.from.toLowerCase(),
+        r.to.toLowerCase(),
+        for (final ride in r.rides) ...[
+          ride.startPoint.toLowerCase(),
+          ride.dropOffPoint.toLowerCase(),
+          if (ride.stationFrom != null) ride.stationFrom!.toLowerCase(),
+          if (ride.stationTo != null) ride.stationTo!.toLowerCase(),
+          if (ride.signboard != null) ride.signboard!.toLowerCase(),
+        ],
+      ].where((s) => s.isNotEmpty).toList();
+
       final routeFrom = r.from.toLowerCase();
       final routeTo = r.to.toLowerCase();
+
       final matchFrom =
-          f.isEmpty || routeFrom.contains(f) || f.contains(routeFrom);
-      final matchTo = t.isEmpty || routeTo.contains(t) || t.contains(routeTo);
+          cf.isEmpty ||
+          routeFrom.contains(cf) ||
+          cf.contains(routeFrom) ||
+          searchablePlaces.any((p) => p.contains(cf) || cf.contains(p));
+      final matchTo =
+          ct.isEmpty ||
+          routeTo.contains(ct) ||
+          ct.contains(routeTo) ||
+          searchablePlaces.any((p) => p.contains(ct) || ct.contains(p));
+
       return matchFrom && matchTo;
     }).toList();
   }
