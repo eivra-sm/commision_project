@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+
 import 'app_state.dart';
 import 'common.dart';
 import 'route_screens.dart';
@@ -18,7 +19,7 @@ class PostCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: C.card,
+      color: ThemeColors.card(context),
       padding: const EdgeInsets.fromLTRB(24, 18, 20, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -40,7 +41,10 @@ class PostCard extends StatelessWidget {
                   ),
                   Text(
                     post.time,
-                    style: GoogleFonts.poppins(color: Colors.white54, fontSize: 9),
+                    style: GoogleFonts.poppins(
+                      color: Colors.white54,
+                      fontSize: 9,
+                    ),
                   ),
                 ],
               ),
@@ -94,7 +98,6 @@ class PostCard extends StatelessWidget {
   }
 }
 
-/// Slide 6 - Community tab
 class CommunityScreen extends StatefulWidget {
   const CommunityScreen({super.key});
 
@@ -111,14 +114,20 @@ class _CommunityScreenState extends State<CommunityScreen> {
         backgroundColor: C.card,
         title: Text(
           'Ask the community',
-          style: GoogleFonts.poppins(color: C.lime, fontWeight: FontWeight.w700),
+          style: GoogleFonts.poppins(
+            color: C.lime,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         content: TextField(
           controller: c,
           autofocus: true,
           maxLines: 3,
           style: GoogleFonts.poppins(color: Colors.white),
-          decoration: const InputDecoration(hintText: 'Paano pumunta...?'),
+          decoration: const InputDecoration(
+            hintText: 'Paano pumunta...?',
+            hintStyle: TextStyle(color: Colors.white54),
+          ),
         ),
         actions: [
           TextButton(
@@ -132,10 +141,10 @@ class _CommunityScreenState extends State<CommunityScreen> {
         ],
       ),
     );
-    c.dispose();
     if (text != null && text.isNotEmpty) {
       AppState.instance.addPost(text);
     }
+    Future.delayed(const Duration(milliseconds: 350), c.dispose);
   }
 
   @override
@@ -149,7 +158,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
             onPressed: _newPost,
             backgroundColor: C.field,
             foregroundColor: Colors.black,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
             child: const Icon(Icons.add, size: 32),
           ),
           body: Column(
@@ -179,7 +190,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
   }
 }
 
-/// Slide 6 - Opened comments with Replies and Route Attachments
 class CommentsScreen extends StatefulWidget {
   final CommunityPost post;
   const CommentsScreen({super.key, required this.post});
@@ -317,7 +327,9 @@ class _CommentsScreenState extends State<CommentsScreen> {
                   margin: const EdgeInsets.only(top: 6),
                   decoration: const BoxDecoration(
                     color: C.card,
-                    borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(28),
+                    ),
                   ),
                   child: ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
@@ -329,26 +341,39 @@ class _CommentsScreenState extends State<CommentsScreen> {
               if (_replyingTo != null || _attachedRoute != null)
                 Container(
                   color: C.card2,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
                   child: Row(
                     children: [
                       if (_replyingTo != null)
                         Expanded(
                           child: Text(
                             'Replying to @${_replyingTo!.user}',
-                            style: GoogleFonts.poppins(color: C.cyan, fontSize: 11),
+                            style: GoogleFonts.poppins(
+                              color: C.cyan,
+                              fontSize: 11,
+                            ),
                           ),
                         ),
                       if (_attachedRoute != null)
                         Expanded(
                           child: Text(
                             'Attached: ${_attachedRoute!.from} ⇄ ${_attachedRoute!.to}',
-                            style: GoogleFonts.poppins(color: C.lime, fontSize: 11),
+                            style: GoogleFonts.poppins(
+                              color: C.lime,
+                              fontSize: 11,
+                            ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       IconButton(
-                        icon: const Icon(Icons.close, size: 16, color: Colors.white70),
+                        icon: const Icon(
+                          Icons.close,
+                          size: 16,
+                          color: Colors.white70,
+                        ),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
                         onPressed: () => setState(() {
@@ -455,7 +480,10 @@ class _CommentsScreenState extends State<CommentsScreen> {
                 onTap: () => setState(() => _replyingTo = c),
                 child: Text(
                   'Reply',
-                  style: GoogleFonts.poppins(color: Colors.white70, fontSize: 10),
+                  style: GoogleFonts.poppins(
+                    color: Colors.white70,
+                    fontSize: 10,
+                  ),
                 ),
               ),
             ],
@@ -469,14 +497,11 @@ class _CommentsScreenState extends State<CommentsScreen> {
             const SizedBox(height: 8),
             SharedRouteCard(route: attachedRoute),
           ],
-          // Nested Replies
           if (c.replies.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(left: 24, top: 10),
               child: Column(
-                children: [
-                  for (final r in c.replies) _replyTile(r),
-                ],
+                children: [for (final r in c.replies) _replyTile(r)],
               ),
             ),
         ],
@@ -550,36 +575,37 @@ class SharedRouteCard extends StatelessWidget {
   const SharedRouteCard({super.key, required this.route});
 
   Widget _info(IconData icon, String label, String value) => Padding(
-        padding: const EdgeInsets.only(bottom: 6),
-        child: Row(
-          children: [
-            Icon(icon, color: Colors.white, size: 20),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: GoogleFonts.poppins(color: Colors.white70, fontSize: 8),
-                  ),
-                  Text(
-                    value,
-                    style: GoogleFonts.poppins(
-                      color: C.lime,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 11,
-                    ),
-                  ),
-                ],
+    padding: const EdgeInsets.only(bottom: 6),
+    child: Row(
+      children: [
+        Icon(icon, color: Colors.white, size: 20),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: GoogleFonts.poppins(color: Colors.white70, fontSize: 8),
               ),
-            ),
-          ],
+              Text(
+                value,
+                style: GoogleFonts.poppins(
+                  color: C.lime,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 11,
+                ),
+              ),
+            ],
+          ),
         ),
-      );
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
+    final isSaved = AppState.instance.isRouteSaved(route.id);
     return DarkCard(
       color: C.card2,
       radius: 18,
@@ -614,9 +640,21 @@ class SharedRouteCard extends StatelessWidget {
               Expanded(
                 child: Column(
                   children: [
-                    _info(Icons.directions_bus, 'Transportation Modes', route.summaryModes),
-                    _info(Icons.payments_outlined, 'Fare', '₱${route.totalFare.toStringAsFixed(2)}'),
-                    _info(Icons.schedule, 'Travel Time', route.totalDurationLabel),
+                    _info(
+                      Icons.directions_bus,
+                      'Transportation Modes',
+                      route.summaryModes,
+                    ),
+                    _info(
+                      Icons.payments_outlined,
+                      'Fare',
+                      '₱${route.totalFare.toStringAsFixed(2)}',
+                    ),
+                    _info(
+                      Icons.schedule,
+                      'Travel Time',
+                      route.totalDurationLabel,
+                    ),
                     _info(Icons.groups, 'Signboards', route.signboardsSummary),
                   ],
                 ),
@@ -656,14 +694,21 @@ class SharedRouteCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     PillButton(
-                      label: 'Save Route',
-                      color: C.lime,
+                      label: isSaved ? 'Saved ✓' : 'Save Route',
+                      color: isSaved ? C.cyan : C.lime,
                       height: 30,
                       fontSize: 9,
                       onTap: () {
                         AppState.instance.toggleSaveRoute(route);
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Route bookmarked!')),
+                          SnackBar(
+                            content: Text(
+                              AppState.instance.isRouteSaved(route.id)
+                                  ? 'Route bookmarked!'
+                                  : 'Removed from Saved Routes.',
+                            ),
+                            duration: const Duration(seconds: 2),
+                          ),
                         );
                       },
                     ),
@@ -690,7 +735,11 @@ class SharedRouteCard extends StatelessWidget {
                 child: const CircleAvatar(
                   radius: 11,
                   backgroundColor: C.lime,
-                  child: Icon(Icons.arrow_forward, size: 13, color: Colors.black),
+                  child: Icon(
+                    Icons.arrow_forward,
+                    size: 13,
+                    color: Colors.black,
+                  ),
                 ),
               ),
             ],

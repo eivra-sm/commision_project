@@ -1,12 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 
-import 'dart:typed_data';
-
 import 'map_widget.dart';
 
-/// Colors taken from the slide palette.
 class C {
   static const lime = Color(0xFFE1FF00);
   static const cyan = Color(0xFF00F0FF);
@@ -16,6 +15,23 @@ class C {
   static const card2 = Color(0xFF3A3C39);
   static const field = Color(0xFFFAFAFA);
   static const grey = Color(0xFFBFC4C5);
+}
+
+class ThemeColors {
+  static bool isDark(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark;
+
+  static Color bg(BuildContext context) =>
+      isDark(context) ? C.bg : const Color(0xFFF3F4F6);
+
+  static Color card(BuildContext context) =>
+      isDark(context) ? C.card : const Color(0xFF232522);
+
+  static Color text(BuildContext context) =>
+      isDark(context) ? Colors.white : const Color(0xFF1B1B1D);
+
+  static Color subtext(BuildContext context) =>
+      isDark(context) ? Colors.white70 : Colors.black54;
 }
 
 void comingSoon(
@@ -272,21 +288,21 @@ class DarkCard extends StatelessWidget {
   final Widget child;
   final EdgeInsets padding;
   final double radius;
-  final Color color;
+  final Color? color;
 
   const DarkCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(14),
     this.radius = 20,
-    this.color = C.card,
+    this.color,
   });
 
   @override
   Widget build(BuildContext context) => Container(
     padding: padding,
     decoration: BoxDecoration(
-      color: color,
+      color: color ?? ThemeColors.card(context),
       borderRadius: BorderRadius.circular(radius),
     ),
     child: child,
@@ -375,7 +391,6 @@ class CommuterStats extends StatelessWidget {
   }
 }
 
-/// "FEU Manila ⇄ SM Fairview" heading used in several screens.
 class RouteHeading extends StatelessWidget {
   final String from;
   final String to;
@@ -414,7 +429,6 @@ class RouteHeading extends StatelessWidget {
   }
 }
 
-/// Big round "map" card used on the popup and success screens.
 class CircleMapCard extends StatelessWidget {
   final String imgPath;
 
@@ -439,7 +453,6 @@ class CircleMapCard extends StatelessWidget {
   }
 }
 
-/// Map on top, draggable rounded dark sheet on the bottom (Move It / Angkas / Sakay.ph style).
 class MapSheetPage extends StatefulWidget {
   final Widget sheet;
   final double sheetFraction;
@@ -558,12 +571,12 @@ class _MapSheetPageState extends State<MapSheetPage> {
                       snap: false,
                       builder: (context, scrollController) {
                         return Container(
-                          decoration: const BoxDecoration(
-                            color: C.bg,
-                            borderRadius: BorderRadius.vertical(
+                          decoration: BoxDecoration(
+                            color: ThemeColors.bg(context),
+                            borderRadius: const BorderRadius.vertical(
                               top: Radius.circular(28),
                             ),
-                            boxShadow: [
+                            boxShadow: const [
                               BoxShadow(
                                 color: Colors.black45,
                                 blurRadius: 16,

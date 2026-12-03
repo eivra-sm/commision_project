@@ -26,7 +26,7 @@ const Map<String, LatLng> kKnownLandmarks = {
 String reverseGeocodeLabel(LatLng point) {
   const distance = Distance();
   String? nearestName;
-  double nearestMeters = 1500; // within 1.5 km snaps to landmark name
+  double nearestMeters = 1500;
 
   kKnownLandmarks.forEach((name, coords) {
     final d = distance.as(LengthUnit.Meter, point, coords);
@@ -208,11 +208,11 @@ class _AppMapViewState extends State<AppMapView> {
         ),
         children: [
           TileLayer(
-            urlTemplate: 'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
-            userAgentPackageName: kIsWeb
-                ? 'unknown'
-                : 'com.example.paano_pumunta',
-            tileProvider: CancellableNetworkTileProvider(),
+            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+            userAgentPackageName: 'com.paanopumunta.app',
+            tileProvider: kIsWeb
+                ? NetworkTileProvider()
+                : CancellableNetworkTileProvider(),
           ),
           if (hasRoute)
             PolylineLayer(

@@ -1,11 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_map_cancellable_tile_provider/flutter_map_cancellable_tile_provider.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter_map_cancellable_tile_provider/flutter_map_cancellable_tile_provider.dart';
 
 import 'common.dart';
 
@@ -53,7 +53,6 @@ class _LiveGpsMapState extends State<LiveGpsMap> {
       _currentLatLng = widget.routePoints.first;
     }
     widget.controller?.attach(_recenterToUser);
-    // Defer GPS initialization until after the first frame paints so UI never locks
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _startLiveTracking();
     });
@@ -83,8 +82,12 @@ class _LiveGpsMapState extends State<LiveGpsMap> {
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
-        if (mounted)
-          setState(() => _statusNote = 'GPS off — showing simulated route');
+        if (mounted) {
+          setState(() {
+            _hasFix = true;
+            _statusNote = 'GPS off — showing simulated route';
+          });
+        }
         return;
       }
 
@@ -95,15 +98,19 @@ class _LiveGpsMapState extends State<LiveGpsMap> {
 
       if (permission == LocationPermission.denied ||
           permission == LocationPermission.deniedForever) {
-        if (mounted) setState(() => _statusNote = 'Location permission denied');
+        if (mounted) {
+          setState(() {
+            _hasFix = true;
+            _statusNote = 'Location permission denied';
+          });
+        }
         return;
       }
 
-      // Timeout prevents indefinite hang when indoors or on emulator
       final initial = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.medium,
-          timeLimit: Duration(seconds: 6),
+          timeLimit: Duration(seconds: 5),
         ),
       );
       _applyPosition(initial, moveCamera: true);
@@ -118,18 +125,27 @@ class _LiveGpsMapState extends State<LiveGpsMap> {
 
     if (!mounted) return;
 
-    _positionSub =
-        Geolocator.getPositionStream(
-          locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.high,
-            distanceFilter: 10,
-          ),
-        ).listen(
-          (pos) => _applyPosition(pos, moveCamera: widget.autoFollow),
-          onError: (_) {
-            if (mounted) setState(() => _statusNote = 'GPS stream paused');
-          },
-        );
+    try {
+      _positionSub =
+          Geolocator.getPositionStream(
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.high,
+              distanceFilter: 10,
+            ),
+          ).listen(
+            (pos) => _applyPosition(pos, moveCamera: widget.autoFollow),
+            onError: (_) {
+              if (mounted) setState(() => _statusNote = 'GPS stream paused');
+            },
+          );
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _hasFix = true;
+          _statusNote = 'Live GPS stream unavailable on this device';
+        });
+      }
+    }
   }
 
   void _applyPosition(Position pos, {required bool moveCamera}) {
@@ -168,11 +184,11 @@ class _LiveGpsMapState extends State<LiveGpsMap> {
           ),
           children: [
             TileLayer(
-              urlTemplate: 'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
-              userAgentPackageName: kIsWeb
-                  ? 'unknown'
-                  : 'com.example.paano_pumunta',
-              tileProvider: CancellableNetworkTileProvider(),
+              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              userAgentPackageName: 'com.paanopumunta.app',
+              tileProvider: kIsWeb
+                  ? NetworkTileProvider()
+                  : CancellableNetworkTileProvider(),
             ),
             if (widget.routePoints.length >= 2)
               PolylineLayer(

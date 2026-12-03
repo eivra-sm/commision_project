@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class RideStep {
   final String startPoint;
@@ -27,6 +29,34 @@ class RideStep {
     required this.travelTime,
     this.images = const [],
   });
+
+  Map<String, dynamic> toJson() => {
+    'startPoint': startPoint,
+    'dropOffPoint': dropOffPoint,
+    'modeIndex': modeIndex,
+    'trainLine': trainLine,
+    'stationFrom': stationFrom,
+    'stationTo': stationTo,
+    'signboard': signboard,
+    'fare': fare,
+    'travelTime': travelTime,
+    'images': images.map((b) => base64Encode(b)).toList(),
+  };
+
+  factory RideStep.fromJson(Map<String, dynamic> j) => RideStep(
+    startPoint: j['startPoint'] ?? '',
+    dropOffPoint: j['dropOffPoint'] ?? '',
+    modeIndex: j['modeIndex'] ?? 1,
+    trainLine: j['trainLine'],
+    stationFrom: j['stationFrom'],
+    stationTo: j['stationTo'],
+    signboard: j['signboard'],
+    fare: (j['fare'] as num?)?.toDouble() ?? 0.0,
+    travelTime: j['travelTime'] ?? '00:15',
+    images: (j['images'] as List<dynamic>? ?? [])
+        .map((s) => base64Decode(s as String))
+        .toList(),
+  );
 }
 
 extension RideStepHelpers on RideStep {
@@ -56,6 +86,41 @@ class CommuteRoute {
     this.sharedCount = 1,
   });
 
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'ownerUsername': ownerUsername,
+    'from': from,
+    'to': to,
+    'rides': rides.map((r) => r.toJson()).toList(),
+    'routePoints': routePoints
+        .map((p) => {'lat': p.latitude, 'lng': p.longitude})
+        .toList(),
+    'likes': likes,
+    'liked': liked,
+    'sharedCount': sharedCount,
+  };
+
+  factory CommuteRoute.fromJson(Map<String, dynamic> j) => CommuteRoute(
+    id: j['id'] ?? '',
+    ownerUsername: j['ownerUsername'] ?? 'admin',
+    from: j['from'] ?? '',
+    to: j['to'] ?? '',
+    rides: (j['rides'] as List<dynamic>? ?? [])
+        .map((r) => RideStep.fromJson(r as Map<String, dynamic>))
+        .toList(),
+    routePoints: (j['routePoints'] as List<dynamic>? ?? [])
+        .map(
+          (p) => LatLng(
+            (p['lat'] as num).toDouble(),
+            (p['lng'] as num).toDouble(),
+          ),
+        )
+        .toList(),
+    likes: j['likes'] ?? 1,
+    liked: j['liked'] ?? false,
+    sharedCount: j['sharedCount'] ?? 1,
+  );
+
   double get totalFare => rides.fold(0.0, (sum, r) => sum + r.fare);
 
   String get summaryModes {
@@ -75,7 +140,6 @@ class CommuteRoute {
     return boards.isEmpty ? 'Standard Route' : boards.join(' • ');
   }
 
-  // Inside CommuteRoute class:
   String get totalDurationLabel {
     if (rides.isEmpty) return '0m';
     int totalMinutes = 0;
@@ -84,9 +148,7 @@ class CommuteRoute {
           .split(':')
           .map((e) => int.tryParse(e) ?? 0)
           .toList();
-      if (parts.length == 3) {
-        totalMinutes += parts[0] * 60 + parts[1];
-      } else if (parts.length == 2) {
+      if (parts.length >= 2) {
         totalMinutes += parts[0] * 60 + parts[1];
       }
     }
@@ -119,6 +181,26 @@ class CommentReply {
     this.likes = 0,
     this.liked = false,
   });
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'user': user,
+    'text': text,
+    'time': time,
+    'sharedRouteId': sharedRouteId,
+    'likes': likes,
+    'liked': liked,
+  };
+
+  factory CommentReply.fromJson(Map<String, dynamic> j) => CommentReply(
+    id: j['id'] ?? '',
+    user: j['user'] ?? '',
+    text: j['text'] ?? '',
+    time: j['time'] ?? '',
+    sharedRouteId: j['sharedRouteId'],
+    likes: j['likes'] ?? 0,
+    liked: j['liked'] ?? false,
+  );
 }
 
 class CommunityComment {
@@ -143,6 +225,32 @@ class CommunityComment {
     this.liked = false,
     List<CommentReply>? replies,
   }) : replies = replies ?? [];
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'postId': postId,
+    'user': user,
+    'text': text,
+    'time': time,
+    'sharedRouteId': sharedRouteId,
+    'likes': likes,
+    'liked': liked,
+    'replies': replies.map((r) => r.toJson()).toList(),
+  };
+
+  factory CommunityComment.fromJson(Map<String, dynamic> j) => CommunityComment(
+    id: j['id'] ?? '',
+    postId: j['postId'] ?? '',
+    user: j['user'] ?? '',
+    text: j['text'] ?? '',
+    time: j['time'] ?? '',
+    sharedRouteId: j['sharedRouteId'],
+    likes: j['likes'] ?? 0,
+    liked: j['liked'] ?? false,
+    replies: (j['replies'] as List<dynamic>? ?? [])
+        .map((r) => CommentReply.fromJson(r as Map<String, dynamic>))
+        .toList(),
+  );
 }
 
 class CommunityPost {
@@ -166,12 +274,35 @@ class CommunityPost {
 
   int get totalCommentCount =>
       comments.length + comments.fold(0, (s, c) => s + c.replies.length);
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'user': user,
+    'time': time,
+    'text': text,
+    'likes': likes,
+    'liked': liked,
+    'comments': comments.map((c) => c.toJson()).toList(),
+  };
+
+  factory CommunityPost.fromJson(Map<String, dynamic> j) => CommunityPost(
+    id: j['id'] ?? '',
+    user: j['user'] ?? '',
+    time: j['time'] ?? '',
+    text: j['text'] ?? '',
+    likes: j['likes'] ?? 0,
+    liked: j['liked'] ?? false,
+    comments: (j['comments'] as List<dynamic>? ?? [])
+        .map((c) => CommunityComment.fromJson(c as Map<String, dynamic>))
+        .toList(),
+  );
 }
 
 class AppState extends ChangeNotifier {
   static final AppState instance = AppState._();
   AppState._() {
     _seedInitialData();
+    _loadFromDisk();
   }
 
   String currentUsername = 'admin';
@@ -186,6 +317,100 @@ class AppState extends ChangeNotifier {
   final Set<String> savedRouteIds = {};
   final List<CommuteRoute> commuteHistory = [];
   final List<CommunityPost> posts = [];
+
+  Future<void> _loadFromDisk() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+
+      final savedTheme = prefs.getString('themeMode');
+      if (savedTheme != null) {
+        themeMode = ThemeMode.values.firstWhere(
+          (m) => m.name == savedTheme,
+          orElse: () => ThemeMode.dark,
+        );
+      }
+
+      notificationsEnabled = prefs.getBool('notificationsEnabled') ?? true;
+      isPremium = prefs.getBool('isPremium') ?? false;
+      displayName = prefs.getString('displayName') ?? displayName;
+
+      final savedAvatar = prefs.getString('profileImageBytes');
+      if (savedAvatar != null && savedAvatar.isNotEmpty) {
+        profileImageBytes = base64Decode(savedAvatar);
+      }
+
+      final routesJson = prefs.getString('allRoutes');
+      if (routesJson != null) {
+        final decoded = jsonDecode(routesJson) as List<dynamic>;
+        allRoutes
+          ..clear()
+          ..addAll(
+            decoded.map(
+              (e) => CommuteRoute.fromJson(e as Map<String, dynamic>),
+            ),
+          );
+      }
+
+      final savedIds = prefs.getStringList('savedRouteIds');
+      if (savedIds != null) {
+        savedRouteIds
+          ..clear()
+          ..addAll(savedIds);
+      }
+
+      final historyIds = prefs.getStringList('commuteHistoryIds');
+      if (historyIds != null) {
+        commuteHistory.clear();
+        for (final id in historyIds) {
+          final found = getRouteById(id);
+          if (found != null) commuteHistory.add(found);
+        }
+      }
+
+      final postsJson = prefs.getString('posts');
+      if (postsJson != null) {
+        final decoded = jsonDecode(postsJson) as List<dynamic>;
+        posts
+          ..clear()
+          ..addAll(
+            decoded.map(
+              (e) => CommunityPost.fromJson(e as Map<String, dynamic>),
+            ),
+          );
+      }
+
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  Future<void> _saveToDisk() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('themeMode', themeMode.name);
+      await prefs.setBool('notificationsEnabled', notificationsEnabled);
+      await prefs.setBool('isPremium', isPremium);
+      await prefs.setString('displayName', displayName);
+      if (profileImageBytes != null) {
+        await prefs.setString(
+          'profileImageBytes',
+          base64Encode(profileImageBytes!),
+        );
+      }
+      await prefs.setString(
+        'allRoutes',
+        jsonEncode(allRoutes.map((r) => r.toJson()).toList()),
+      );
+      await prefs.setStringList('savedRouteIds', savedRouteIds.toList());
+      await prefs.setStringList(
+        'commuteHistoryIds',
+        commuteHistory.map((r) => r.id).toList(),
+      );
+      await prefs.setString(
+        'posts',
+        jsonEncode(posts.map((p) => p.toJson()).toList()),
+      );
+    } catch (_) {}
+  }
 
   void _seedInitialData() {
     final defaultRoute = CommuteRoute(
@@ -310,6 +535,7 @@ class AppState extends ChangeNotifier {
   void loginUser(String username, {String? customDisplayName}) {
     currentUsername = username;
     displayName = customDisplayName ?? username;
+    _saveToDisk();
     notifyListeners();
   }
 
@@ -320,21 +546,25 @@ class AppState extends ChangeNotifier {
     if (newAvatarBytes != null) {
       profileImageBytes = newAvatarBytes;
     }
+    _saveToDisk();
     notifyListeners();
   }
 
   void activatePremium() {
     isPremium = true;
+    _saveToDisk();
     notifyListeners();
   }
 
   void setThemeMode(ThemeMode mode) {
     themeMode = mode;
+    _saveToDisk();
     notifyListeners();
   }
 
   void toggleNotifications(bool enabled) {
     notificationsEnabled = enabled;
+    _saveToDisk();
     notifyListeners();
   }
 
@@ -361,18 +591,21 @@ class AppState extends ChangeNotifier {
       savedRouteIds.add(route.id);
       recordHistory(route);
     }
+    _saveToDisk();
     notifyListeners();
   }
 
   void toggleLikeRoute(CommuteRoute route) {
     route.liked = !route.liked;
     route.likes += route.liked ? 1 : -1;
+    _saveToDisk();
     notifyListeners();
   }
 
   void recordHistory(CommuteRoute route) {
     commuteHistory.removeWhere((r) => r.id == route.id);
     commuteHistory.insert(0, route);
+    _saveToDisk();
     notifyListeners();
   }
 
@@ -383,6 +616,7 @@ class AppState extends ChangeNotifier {
     } else {
       allRoutes.insert(0, route);
     }
+    _saveToDisk();
     notifyListeners();
   }
 
@@ -414,12 +648,14 @@ class AppState extends ChangeNotifier {
         text: text,
       ),
     );
+    _saveToDisk();
     notifyListeners();
   }
 
   void toggleLikePost(CommunityPost post) {
     post.liked = !post.liked;
     post.likes += post.liked ? 1 : -1;
+    _saveToDisk();
     notifyListeners();
   }
 
@@ -434,6 +670,7 @@ class AppState extends ChangeNotifier {
         sharedRouteId: sharedRouteId,
       ),
     );
+    _saveToDisk();
     notifyListeners();
   }
 
@@ -451,18 +688,21 @@ class AppState extends ChangeNotifier {
         sharedRouteId: sharedRouteId,
       ),
     );
+    _saveToDisk();
     notifyListeners();
   }
 
   void toggleLikeComment(CommunityComment comment) {
     comment.liked = !comment.liked;
     comment.likes += comment.liked ? 1 : -1;
+    _saveToDisk();
     notifyListeners();
   }
 
   void toggleLikeReply(CommentReply reply) {
     reply.liked = !reply.liked;
     reply.likes += reply.liked ? 1 : -1;
+    _saveToDisk();
     notifyListeners();
   }
 
