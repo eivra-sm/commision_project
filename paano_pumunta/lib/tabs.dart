@@ -357,7 +357,7 @@ class AccountScreen extends StatelessWidget {
                   child: PillButton(
                     label: isPrem
                         ? 'Subscribed (Active)'
-                        : 'Subscribe Now — ₱99 / month',
+                        : 'Subscribe Now — ₱49 / month',
                     color: isPrem ? C.cyan : C.pink,
                     textColor: isPrem ? Colors.black : Colors.white,
                     onTap: () {
