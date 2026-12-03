@@ -1,12 +1,14 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+
 import 'dart:ui';
+
 import 'common.dart';
 import 'shell.dart';
 import 'share_route.dart';
 import 'app_state.dart';
-
 
 // ======================================================================
 // HARDCODED LOGIN CREDENTIALS - change these two values to whatever you want
@@ -46,33 +48,18 @@ class _SplashScreenState extends State<SplashScreen>
 
     _darkProgress = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(
-        0.45,
-        0.84,
-        curve: Curves.easeInOutCubic,
-      ),
+      curve: const Interval(0.45, 0.84, curve: Curves.easeInOutCubic),
     );
 
     _logoOpacity = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(
-        0.80,
-        0.96,
-        curve: Curves.easeIn,
-      ),
+      curve: const Interval(0.80, 0.96, curve: Curves.easeIn),
     );
 
-    _logoScale = Tween<double>(
-      begin: 0.7,
-      end: 1.0,
-    ).animate(
+    _logoScale = Tween<double>(begin: 0.7, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(
-          0.80,
-          1.0,
-          curve: Curves.easeOutBack,
-        ),
+        curve: const Interval(0.80, 1.0, curve: Curves.easeOutBack),
       ),
     );
 
@@ -94,20 +81,17 @@ class _SplashScreenState extends State<SplashScreen>
         pageBuilder: (context, animation, secondaryAnimation) {
           return const LoginScreen();
         },
-        transitionsBuilder:
-            (context, animation, secondaryAnimation, child) {
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(
             opacity: animation,
             child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0, 0.08),
-                end: Offset.zero,
-              ).animate(
-                CurvedAnimation(
-                  parent: animation,
-                  curve: Curves.easeOut,
-                ),
-              ),
+              position:
+                  Tween<Offset>(
+                    begin: const Offset(0, 0.08),
+                    end: Offset.zero,
+                  ).animate(
+                    CurvedAnimation(parent: animation, curve: Curves.easeOut),
+                  ),
               child: child,
             ),
           );
@@ -163,25 +147,18 @@ class LiquidSplashPainter extends CustomPainter {
   final double darkProgress;
   final double wavePhase;
 
-  LiquidSplashPainter({
-    required this.darkProgress,
-    required this.wavePhase,
-  });
+  LiquidSplashPainter({required this.darkProgress, required this.wavePhase});
 
   @override
   void paint(Canvas canvas, Size size) {
     final width = size.width;
     final height = size.height;
 
-    final paint = Paint()
-      ..style = PaintingStyle.fill;
+    final paint = Paint()..style = PaintingStyle.fill;
 
     // Base pink layer
     paint.color = const Color(0xFFFF2469);
-    canvas.drawRect(
-      Rect.fromLTWH(0, 0, width, height),
-      paint,
-    );
+    canvas.drawRect(Rect.fromLTWH(0, 0, width, height), paint);
 
     // Cyan liquid layer
     final cyanPath = Path()
@@ -227,7 +204,6 @@ class LiquidSplashPainter extends CustomPainter {
     paint.color = const Color(0xFFE2FF05);
     canvas.drawPath(limePath, paint);
 
-    
     // Dark liquid pours down like a large organic blob
     if (darkProgress > 0) {
       final pourY = height * (-0.25 + darkProgress * 1.40);
@@ -237,11 +213,7 @@ class LiquidSplashPainter extends CustomPainter {
       final darkPath = Path()
         ..moveTo(0, 0)
         ..lineTo(width, 0)
-        ..lineTo(
-          width,
-          pourY + math.sin(wavePhase) * wave,
-        )
-
+        ..lineTo(width, pourY + math.sin(wavePhase) * wave)
         // Right rounded bulge
         ..cubicTo(
           width * 0.95,
@@ -251,7 +223,6 @@ class LiquidSplashPainter extends CustomPainter {
           width * 0.72,
           pourY + wave * 0.6,
         )
-
         // Large middle-right blob
         ..cubicTo(
           width * 0.62,
@@ -261,7 +232,6 @@ class LiquidSplashPainter extends CustomPainter {
           width * 0.43,
           pourY + wave * 1.2,
         )
-
         // Middle rounded section
         ..cubicTo(
           width * 0.32,
@@ -271,7 +241,6 @@ class LiquidSplashPainter extends CustomPainter {
           width * 0.20,
           pourY + wave * 1.0,
         )
-
         // Left dripping bulge
         ..cubicTo(
           width * 0.12,
@@ -281,13 +250,11 @@ class LiquidSplashPainter extends CustomPainter {
           0,
           pourY + math.sin(wavePhase + 2) * wave,
         )
-
         ..close();
 
       paint.color = const Color(0xFF1B1B1D);
       canvas.drawPath(darkPath, paint);
     }
-
   }
 
   @override
@@ -296,7 +263,6 @@ class LiquidSplashPainter extends CustomPainter {
         oldDelegate.wavePhase != wavePhase;
   }
 }
-
 
 /// Slide 1 - Sign in / Log in page
 class LoginScreen extends StatefulWidget {
@@ -334,7 +300,9 @@ class _LoginScreenState extends State<LoginScreen> {
     if (matchesDefault || matchesRegistered) {
       AppState.instance.loginUser(
         enteredUser,
-        customDisplayName: enteredUser == kUsername ? 'Commuter1001' : enteredUser,
+        customDisplayName: enteredUser == kUsername
+            ? 'Commuter1001'
+            : enteredUser,
       );
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const SharePopupScreen()),
@@ -697,7 +665,8 @@ class SharePopupScreen extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   color: C.lime,
                   fontSize: 30,
-                  fontWeight: FontWeight.w500,
+
+                  fontWeight: FontWeight.bold,
                 ),
               ),
               Text(
