@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter_map_cancellable_tile_provider/flutter_map_cancellable_tile_provider.dart';
 
 import 'common.dart';
 
@@ -12,18 +14,9 @@ const kMarketMarket = LatLng(14.5496, 121.0563);
 
 class LiveMapController {
   void Function()? _onRecenter;
-
-  void attach(void Function() onRecenter) {
-    _onRecenter = onRecenter;
-  }
-
-  void detach() {
-    _onRecenter = null;
-  }
-
-  void recenter() {
-    _onRecenter?.call();
-  }
+  void attach(void Function() onRecenter) => _onRecenter = onRecenter;
+  void detach() => _onRecenter = null;
+  void recenter() => _onRecenter?.call();
 }
 
 class LiveGpsMap extends StatefulWidget {
@@ -50,13 +43,20 @@ class _LiveGpsMapState extends State<LiveGpsMap> {
 
   LatLng _currentLatLng = kFeuManila;
   bool _hasFix = false;
+  bool _isMapReady = false;
   String? _statusNote;
 
   @override
   void initState() {
     super.initState();
+    if (widget.routePoints.isNotEmpty) {
+      _currentLatLng = widget.routePoints.first;
+    }
     widget.controller?.attach(_recenterToUser);
-    _startLiveTracking();
+    // Defer GPS initialization until after the first frame paints so UI never locks
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _startLiveTracking();
+    });
   }
 
   @override
@@ -68,40 +68,55 @@ class _LiveGpsMapState extends State<LiveGpsMap> {
     }
   }
 
-  void _recenterToUser() {
+  void _safeMove(LatLng target, double zoom) {
+    if (!mounted || !_isMapReady) return;
     try {
-      _mapController.move(_currentLatLng, 16);
+      _mapController.move(target, zoom);
     } catch (_) {}
   }
 
+  void _recenterToUser() {
+    _safeMove(_currentLatLng, 16);
+  }
+
   Future<void> _startLiveTracking() async {
-    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) {
-      if (mounted) setState(() => _statusNote = 'Location services off');
-      return;
-    }
-
-    var permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-    }
-
-    if (permission == LocationPermission.denied ||
-        permission == LocationPermission.deniedForever) {
-      if (mounted) setState(() => _statusNote = 'Location permission denied');
-      return;
-    }
-
     try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        if (mounted)
+          setState(() => _statusNote = 'GPS off — showing simulated route');
+        return;
+      }
+
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        if (mounted) setState(() => _statusNote = 'Location permission denied');
+        return;
+      }
+
+      // Timeout prevents indefinite hang when indoors or on emulator
       final initial = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 6),
         ),
       );
       _applyPosition(initial, moveCamera: true);
     } catch (_) {
-      if (mounted) setState(() => _statusNote = 'Getting GPS signal...');
+      if (mounted) {
+        setState(() {
+          _hasFix = true;
+          _statusNote = 'Using route start point (GPS signal weak)';
+        });
+      }
     }
+
+    if (!mounted) return;
 
     _positionSub =
         Geolocator.getPositionStream(
@@ -112,7 +127,7 @@ class _LiveGpsMapState extends State<LiveGpsMap> {
         ).listen(
           (pos) => _applyPosition(pos, moveCamera: widget.autoFollow),
           onError: (_) {
-            if (mounted) setState(() => _statusNote = 'GPS signal interrupted');
+            if (mounted) setState(() => _statusNote = 'GPS stream paused');
           },
         );
   }
@@ -126,9 +141,7 @@ class _LiveGpsMapState extends State<LiveGpsMap> {
       _statusNote = null;
     });
     if (moveCamera) {
-      try {
-        _mapController.move(next, _mapController.camera.zoom);
-      } catch (_) {}
+      _safeMove(next, 15.5);
     }
   }
 
@@ -146,11 +159,20 @@ class _LiveGpsMapState extends State<LiveGpsMap> {
       children: [
         FlutterMap(
           mapController: _mapController,
-          options: MapOptions(initialCenter: _currentLatLng, initialZoom: 14),
+          options: MapOptions(
+            initialCenter: _currentLatLng,
+            initialZoom: 14,
+            onMapReady: () {
+              _isMapReady = true;
+            },
+          ),
           children: [
             TileLayer(
-              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'com.example.paano_pumunta',
+              urlTemplate: 'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
+              userAgentPackageName: kIsWeb
+                  ? 'unknown'
+                  : 'com.example.paano_pumunta',
+              tileProvider: CancellableNetworkTileProvider(),
             ),
             if (widget.routePoints.length >= 2)
               PolylineLayer(

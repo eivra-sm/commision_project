@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'dart:typed_data';
+
 import 'map_widget.dart';
 
 /// Colors taken from the slide palette.
@@ -294,19 +296,43 @@ class DarkCard extends StatelessWidget {
 class Avatar extends StatelessWidget {
   final double size;
   final Color bg;
-  const Avatar({super.key, this.size = 36, this.bg = Colors.white});
+  final Uint8List? imageBytes;
+  const Avatar({
+    super.key,
+    this.size = 36,
+    this.bg = Colors.white,
+    this.imageBytes,
+  });
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-    child: Icon(Icons.person, color: Colors.black, size: size * 0.65),
-  );
+  Widget build(BuildContext context) {
+    if (imageBytes != null) {
+      return ClipOval(
+        child: Image.memory(
+          imageBytes!,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+        ),
+      );
+    }
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+      child: Icon(Icons.person, color: Colors.black, size: size * 0.65),
+    );
+  }
 }
 
 class CommuterStats extends StatelessWidget {
-  const CommuterStats({super.key});
+  final int sharedCount;
+  final int approvedCount;
+  const CommuterStats({
+    super.key,
+    this.sharedCount = 5,
+    this.approvedCount = 50,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -318,9 +344,9 @@ class CommuterStats extends StatelessWidget {
     );
     return Row(
       mainAxisSize: MainAxisSize.min,
-      children: const [
-        Icon(Icons.person, color: Colors.white, size: 30),
-        SizedBox(width: 10),
+      children: [
+        const Icon(Icons.person, color: Colors.white, size: 30),
+        const SizedBox(width: 10),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -328,8 +354,8 @@ class CommuterStats extends StatelessWidget {
               TextSpan(
                 style: base,
                 children: [
-                  TextSpan(text: 'Shared by '),
-                  TextSpan(text: '5 commuters', style: hi),
+                  const TextSpan(text: 'Shared by '),
+                  TextSpan(text: '$sharedCount commuters', style: hi),
                 ],
               ),
             ),
@@ -337,8 +363,8 @@ class CommuterStats extends StatelessWidget {
               TextSpan(
                 style: base,
                 children: [
-                  TextSpan(text: 'Approved by '),
-                  TextSpan(text: '50 commuters', style: hi),
+                  const TextSpan(text: 'Approved by '),
+                  TextSpan(text: '$approvedCount commuters', style: hi),
                 ],
               ),
             ),
@@ -421,6 +447,8 @@ class MapSheetPage extends StatefulWidget {
   final double maxFraction;
   final bool showRoute;
   final bool showPin;
+  final LatLng? pinCenter;
+  final ValueChanged<LatLng>? onMapTap;
   final List<LatLng>? routePoints;
 
   const MapSheetPage({
@@ -431,6 +459,8 @@ class MapSheetPage extends StatefulWidget {
     this.maxFraction = 0.92,
     this.showRoute = false,
     this.showPin = false,
+    this.pinCenter,
+    this.onMapTap,
     this.routePoints,
   });
 
@@ -514,6 +544,9 @@ class _MapSheetPageState extends State<MapSheetPage> {
                       child: AppMapView(
                         showRoute: widget.showRoute,
                         showPin: widget.showPin,
+                        center:
+                            widget.pinCenter ?? const LatLng(14.6038, 120.9896),
+                        onMapTap: widget.onMapTap,
                         routePoints: widget.routePoints,
                       ),
                     ),

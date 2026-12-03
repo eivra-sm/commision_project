@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'common.dart';
 import 'shell.dart';
 import 'share_route.dart';
+import 'app_state.dart';
 
 
 // ======================================================================
@@ -331,6 +332,10 @@ class _LoginScreenState extends State<LoginScreen> {
     final matchesRegistered = _registeredAccounts[enteredUser] == enteredPass;
 
     if (matchesDefault || matchesRegistered) {
+      AppState.instance.loginUser(
+        enteredUser,
+        customDisplayName: enteredUser == kUsername ? 'Commuter1001' : enteredUser,
+      );
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const SharePopupScreen()),
       );

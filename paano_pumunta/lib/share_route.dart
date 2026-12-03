@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
-// import 'package:latlong2/latlong.dart';
+import 'package:latlong2/latlong.dart';
 
+import 'app_state.dart';
 import 'common.dart';
 import 'live_gps_map.dart';
 import 'map_widget.dart';
@@ -47,8 +49,10 @@ class _RideData {
 }
 
 /// Slide 2 - Share a Route (multiple rides)
+/// Slide 2 - Share a Route (multiple rides)
 class ShareRouteScreen extends StatefulWidget {
-  const ShareRouteScreen({super.key});
+  final CommuteRoute? existingRoute;
+  const ShareRouteScreen({super.key, this.existingRoute});
 
   @override
   State<ShareRouteScreen> createState() => _ShareRouteScreenState();
@@ -270,6 +274,38 @@ class _ShareRouteScreenState extends State<ShareRouteScreen> {
     }
 
     setState(() => _errorText = null);
+
+    final steps = _rides.map((r) {
+      return RideStep(
+        startPoint: r.start.text.trim(),
+        dropOffPoint: r.dropOff.text.trim(),
+        modeIndex: r.mode,
+        trainLine: r.isTrain && r.line >= 0
+            ? const ['LRT-1', 'LRT-2', 'MRT-3'][r.line]
+            : null,
+        stationFrom: r.stationFrom.text.trim(),
+        stationTo: r.stationTo.text.trim(),
+        signboard: r.signboard.text.trim(),
+        fare: r.isWalk ? 0.0 : (double.tryParse(r.fare.text.trim()) ?? 0.0),
+        travelTime: r.travelTime.text.trim(),
+        images: r.files.map((f) => f.bytes).toList(),
+      );
+    }).toList();
+
+    final newRoute = CommuteRoute(
+      id:
+          widget.existingRoute?.id ??
+          'route_${DateTime.now().millisecondsSinceEpoch}',
+      ownerUsername: AppState.instance.currentUsername,
+      from: from,
+      to: to,
+      rides: steps,
+      routePoints: buildRoutePoints(from, to),
+      likes: widget.existingRoute?.likes ?? 0,
+      sharedCount: widget.existingRoute?.sharedCount ?? 1,
+    );
+
+    AppState.instance.saveOrUpdateSharedRoute(newRoute);
 
     Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => const ShareSuccessScreen()));

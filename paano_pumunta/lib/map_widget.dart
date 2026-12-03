@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_map_cancellable_tile_provider/flutter_map_cancellable_tile_provider.dart';
 import 'package:latlong2/latlong.dart';
 
 const LatLng _feuManilaLatLng = LatLng(14.6038, 120.9896);
@@ -17,7 +19,31 @@ const Map<String, LatLng> kKnownLandmarks = {
   'quezon city': LatLng(14.6760, 121.0437),
   'cubao': LatLng(14.6178, 121.0512),
   'edsa': LatLng(14.6100, 121.0365),
+  'españa': LatLng(14.6085, 120.9922),
+  'pureza': LatLng(14.6016, 121.0051),
 };
+
+String reverseGeocodeLabel(LatLng point) {
+  const distance = Distance();
+  String? nearestName;
+  double nearestMeters = 1500; // within 1.5 km snaps to landmark name
+
+  kKnownLandmarks.forEach((name, coords) {
+    final d = distance.as(LengthUnit.Meter, point, coords);
+    if (d < nearestMeters) {
+      nearestMeters = d;
+      nearestName = name
+          .split(' ')
+          .map((w) => w.isEmpty ? '' : '${w[0].toUpperCase()}${w.substring(1)}')
+          .join(' ');
+    }
+  });
+
+  if (nearestName != null) {
+    return '$nearestName (${point.latitude.toStringAsFixed(4)}, ${point.longitude.toStringAsFixed(4)})';
+  }
+  return 'Pinned (${point.latitude.toStringAsFixed(5)}, ${point.longitude.toStringAsFixed(5)})';
+}
 
 LatLng resolveLocationLatLng(
   String? place, {
@@ -47,33 +73,68 @@ List<LatLng> buildRoutePoints(String from, String to) {
   return [start, mid, end];
 }
 
-class AppMapView extends StatelessWidget {
+class AppMapView extends StatefulWidget {
   final bool showRoute;
   final bool showPin;
   final Color bg;
-  final Color line;
-  final Color? water;
   final LatLng center;
   final List<LatLng>? routePoints;
+  final ValueChanged<LatLng>? onMapTap;
 
   const AppMapView({
     super.key,
     this.showRoute = false,
     this.showPin = false,
     this.bg = const Color(0xFFE9EEF1),
-    this.line = Colors.white,
-    this.water = const Color(0xFFA6D8EE),
     this.center = _feuManilaLatLng,
     this.routePoints,
+    this.onMapTap,
   });
 
+  @override
+  State<AppMapView> createState() => _AppMapViewState();
+}
+
+class _AppMapViewState extends State<AppMapView> {
+  final MapController _mapController = MapController();
+  bool _mapReady = false;
+
+  void _fitRouteBounds(List<LatLng> points) {
+    if (!_mapReady || points.length < 2) return;
+    try {
+      _mapController.fitCamera(
+        CameraFit.bounds(
+          bounds: LatLngBounds.fromPoints(points),
+          padding: const EdgeInsets.fromLTRB(48, 40, 48, 260),
+        ),
+      );
+    } catch (_) {}
+  }
+
+  @override
+  void didUpdateWidget(covariant AppMapView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_mapReady) return;
+    if (widget.showRoute && widget.routePoints != oldWidget.routePoints) {
+      _fitRouteBounds(widget.routePoints ?? const []);
+    } else if (!widget.showRoute && oldWidget.center != widget.center) {
+      try {
+        _mapController.move(widget.center, _mapController.camera.zoom);
+      } catch (_) {}
+    }
+  }
+
+  @override
+  void dispose() {
+    _mapController.dispose();
+    super.dispose();
+  }
+
   List<Marker> _buildMarkers(List<LatLng> points) {
-    if (showRoute && points.length >= 2) {
-      final start = points.first;
-      final end = points.last;
+    if (widget.showRoute && points.length >= 2) {
       return [
         Marker(
-          point: start,
+          point: points.first,
           width: 30,
           height: 30,
           child: Container(
@@ -82,9 +143,6 @@ class AppMapView extends StatelessWidget {
               color: const Color(0xFF1E88E5),
               shape: BoxShape.circle,
               border: Border.all(color: Colors.white, width: 2),
-              boxShadow: const [
-                BoxShadow(color: Colors.black38, blurRadius: 4),
-              ],
             ),
             child: const Text(
               'A',
@@ -97,7 +155,7 @@ class AppMapView extends StatelessWidget {
           ),
         ),
         Marker(
-          point: end,
+          point: points.last,
           width: 38,
           height: 38,
           child: const Icon(
@@ -109,16 +167,16 @@ class AppMapView extends StatelessWidget {
       ];
     }
 
-    if (showPin) {
+    if (widget.showPin) {
       return [
         Marker(
-          point: center,
-          width: 38,
-          height: 38,
+          point: widget.center,
+          width: 42,
+          height: 42,
           child: const Icon(
             Icons.location_on,
-            color: Color(0xFF1E88E5),
-            size: 38,
+            color: Color(0xFFFF2A68),
+            size: 42,
           ),
         ),
       ];
@@ -130,30 +188,31 @@ class AppMapView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final points =
-        routePoints ??
+        widget.routePoints ??
         const [_feuManilaLatLng, LatLng(14.6349, 121.0298), _smFairviewLatLng];
-    final hasRoute = showRoute && points.length >= 2;
+    final hasRoute = widget.showRoute && points.length >= 2;
     final markers = _buildMarkers(points);
 
-    final initialCameraFit = hasRoute
-        ? CameraFit.bounds(
-            bounds: LatLngBounds.fromPoints(points),
-            padding: const EdgeInsets.fromLTRB(48, 40, 48, 260),
-          )
-        : null;
-
     return Container(
-      color: bg,
+      color: widget.bg,
       child: FlutterMap(
+        mapController: _mapController,
         options: MapOptions(
-          initialCenter: hasRoute ? points.first : center,
-          initialZoom: 12.5,
-          initialCameraFit: initialCameraFit,
+          initialCenter: hasRoute ? points.first : widget.center,
+          initialZoom: 13.5,
+          onMapReady: () {
+            _mapReady = true;
+            if (hasRoute) _fitRouteBounds(points);
+          },
+          onTap: (_, latLng) => widget.onMapTap?.call(latLng),
         ),
         children: [
           TileLayer(
-            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-            userAgentPackageName: 'com.example.paano_pumunta',
+            urlTemplate: 'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
+            userAgentPackageName: kIsWeb
+                ? 'unknown'
+                : 'com.example.paano_pumunta',
+            tileProvider: CancellableNetworkTileProvider(),
           ),
           if (hasRoute)
             PolylineLayer(
